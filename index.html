@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="srt-studio — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="Local SRT &amp; VTT subtitle shifter, two-point framerate drift fixer, bilingual merger, tag cleaner and format converter. Zero uploads, works offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="srt-studio">
-  <meta property="og:description" content="srt-studio — a simple offline counter for phones, tablets and desktops.">
-  <title>srt-studio</title>
+  <meta property="og:title" content="SRT Studio — Local Subtitle Shifter &amp; Cleaner">
+  <meta property="og:description" content="Shift timestamps, fix FPS drift, merge bilingual tracks, clean SDH/HTML tags, convert Simplified/Traditional Chinese, and export SRT, VTT, or TXT locally.">
+  <title>SRT Studio</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./zh-conv.js"></script>
+  <script defer src="./srt-core.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,25 +26,274 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">srt-studio</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-ui="errorBanner">Something went wrong. Your original file was not uploaded.</span>
+    <button id="errorResetBtn" type="button" class="btn btn-quiet" data-ui="errorReset">Reset settings</button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" class="app-title">SRT Studio</strong>
+        <span class="release-line" dir="ltr">
+          <small id="version"></small>
+          <span class="author-mark">by TaiOne</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <span class="privacy-pill" data-ui="privacyNote">100% local · zero uploads</span>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section id="dropZone" class="source-bar" aria-label="Subtitle source">
+      <div class="source-info">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        <div class="source-text">
+          <span id="fileNameLabel" class="source-title" data-ui="dropTitle">Open .srt or .vtt</span>
+          <span id="fileMetaLabel" class="source-hint" data-ui="dropHint">Drop a file here, pick from device, or paste text below.</span>
+        </div>
+      </div>
+      <div class="source-buttons">
+        <input id="fileInput" type="file" accept=".srt,.vtt,.txt,text/plain,text/vtt" hidden>
+        <button id="pickFileBtn" type="button" class="btn btn-secondary">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+          <span data-ui="pickFile">Choose file</span>
+        </button>
+        <button id="pasteToggleBtn" type="button" class="btn btn-quiet" data-ui="pasteBtn">Paste text</button>
+        <button id="sampleBtn" type="button" class="btn btn-quiet" data-ui="loadSample">Load sample</button>
+      </div>
+      <div id="pastePanel" class="paste-drawer" hidden>
+        <label class="field-label" for="pasteArea" data-ui="pastePrimaryTitle">Paste primary subtitle (.srt / .vtt)</label>
+        <textarea id="pasteArea" rows="5" spellcheck="false" data-ui-placeholder="pastePlaceholder" placeholder="1&#10;00:00:01,000 --> 00:00:04,000&#10;Hello world."></textarea>
+        <div class="row-actions">
+          <button id="applyPasteBtn" type="button" class="btn btn-secondary" data-ui="applyPaste">Apply text</button>
+          <button id="cancelPasteBtn" type="button" class="btn btn-quiet" data-ui="cancel">Cancel</button>
+        </div>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div class="workbench">
+      <section class="control-pane" aria-label="Tools">
+        <nav class="tabs" role="tablist" aria-label="Subtitle tools">
+          <button id="tabShift" type="button" role="tab" aria-selected="true" aria-controls="panelShift" class="tab-btn active" data-ui="tabShift">Shift</button>
+          <button id="tabMerge" type="button" role="tab" aria-selected="false" aria-controls="panelMerge" class="tab-btn" data-ui="tabMerge">Merge</button>
+          <button id="tabClean" type="button" role="tab" aria-selected="false" aria-controls="panelClean" class="tab-btn" data-ui="tabClean">Clean</button>
+          <button id="tabExport" type="button" role="tab" aria-selected="false" aria-controls="panelExport" class="tab-btn" data-ui="tabExport">Export</button>
+        </nav>
+
+        <div id="panelShift" role="tabpanel" aria-labelledby="tabShift" class="tool-panel">
+          <div class="field-block">
+            <div class="field-head">
+              <label class="field-label" for="offsetInput" data-ui="offsetLabel">Global offset (ms)</label>
+              <button id="offsetZeroBtn" type="button" class="link-btn" data-ui="offsetReset">Zero</button>
+            </div>
+            <div class="offset-row" dir="ltr">
+              <input id="offsetInput" type="number" step="50" value="0" class="mono-input">
+              <span class="unit-label">ms</span>
+              <span id="offsetSecReadout" class="sec-readout">+0.000s</span>
+            </div>
+            <div class="nudge-grid" dir="ltr">
+              <button id="nudgeM1000" type="button" class="chip-btn">−1s</button>
+              <button id="nudgeM500" type="button" class="chip-btn">−0.5s</button>
+              <button id="nudgeM100" type="button" class="chip-btn">−0.1s</button>
+              <button id="nudgeP100" type="button" class="chip-btn">+0.1s</button>
+              <button id="nudgeP500" type="button" class="chip-btn">+0.5s</button>
+              <button id="nudgeP1000" type="button" class="chip-btn">+1s</button>
+            </div>
+            <p class="field-hint" data-ui="offsetHint">Positive delays subtitles; negative moves them earlier.</p>
+          </div>
+
+          <hr class="divider">
+
+          <div class="field-block">
+            <div class="field-head">
+              <span class="field-label" data-ui="stretchTitle">Framerate drift / two-point stretch</span>
+              <label class="toggle-inline">
+                <input id="stretchToggle" type="checkbox">
+                <span data-ui="stretchEnable">Enable</span>
+              </label>
+            </div>
+            <div class="preset-label" data-ui="stretchPresets">Quick FPS ratio</div>
+            <div class="preset-grid" dir="ltr">
+              <button id="fps23976To25" type="button" class="chip-btn chip-sm">23.976→25</button>
+              <button id="fps25To23976" type="button" class="chip-btn chip-sm">25→23.976</button>
+              <button id="fps23976To24" type="button" class="chip-btn chip-sm">23.976→24</button>
+              <button id="fps24To23976" type="button" class="chip-btn chip-sm">24→23.976</button>
+              <button id="fps24To25" type="button" class="chip-btn chip-sm">24→25</button>
+              <button id="fps25To24" type="button" class="chip-btn chip-sm">25→24</button>
+            </div>
+            <div class="point-grid">
+              <div class="point-row">
+                <div class="point-head">
+                  <span data-ui="cueALabel">Cue A original → target</span>
+                  <button id="pickCueABtn" type="button" class="link-btn" data-ui="pickCueA">First cue</button>
+                </div>
+                <div class="pair-inputs" dir="ltr">
+                  <input id="pointAOrig" type="text" class="mono-input" placeholder="00:00:01,000" aria-label="Point A original timestamp">
+                  <span class="arrow-sep" aria-hidden="true">→</span>
+                  <input id="pointATarget" type="text" class="mono-input" placeholder="00:00:01,000" aria-label="Point A target timestamp">
+                </div>
+              </div>
+              <div class="point-row">
+                <div class="point-head">
+                  <span data-ui="cueBLabel">Cue B original → target</span>
+                  <button id="pickCueBBtn" type="button" class="link-btn" data-ui="pickCueB">Last cue</button>
+                </div>
+                <div class="pair-inputs" dir="ltr">
+                  <input id="pointBOrig" type="text" class="mono-input" placeholder="00:50:00,000" aria-label="Point B original timestamp">
+                  <span class="arrow-sep" aria-hidden="true">→</span>
+                  <input id="pointBTarget" type="text" class="mono-input" placeholder="00:50:03,000" aria-label="Point B target timestamp">
+                </div>
+              </div>
+            </div>
+            <div class="rate-line">
+              <span data-ui="stretchReadout">Rate</span>
+              <span id="stretchRateLabel" class="mono-readout" dir="ltr">1.000000×</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="panelMerge" role="tabpanel" aria-labelledby="tabMerge" class="tool-panel" hidden>
+          <div class="field-block">
+            <span class="field-label" data-ui="mergeTitle">Bilingual subtitle merge</span>
+            <p class="field-hint" data-ui="mergeDesc">Align a second track automatically by timestamp overlap or midpoint.</p>
+            <input id="mergeFileInput" type="file" accept=".srt,.vtt,.txt,text/plain,text/vtt" hidden>
+            <div class="row-actions">
+              <button id="mergePickBtn" type="button" class="btn btn-secondary" data-ui="mergePick">Load 2nd file</button>
+              <button id="mergeSampleBtn" type="button" class="btn btn-quiet" data-ui="mergeSample">Use sample pair</button>
+              <button id="mergeClearBtn" type="button" class="btn btn-quiet" data-ui="mergeClear" hidden>Remove 2nd</button>
+            </div>
+            <p id="mergeStatus" class="status-note" data-ui="mergeEmpty">No secondary subtitle loaded yet.</p>
+          </div>
+          <div class="field-block">
+            <label class="field-label" for="mergeToleranceInput" data-ui="mergeTolerance">Alignment tolerance (ms)</label>
+            <input id="mergeToleranceInput" type="number" min="0" max="10000" step="100" value="1200" class="mono-input" dir="ltr">
+          </div>
+          <div class="check-list">
+            <label class="check-item"><input id="mergeSwapChk" type="checkbox"><span data-ui="mergeSwap">Put 2nd track on top</span></label>
+            <label class="check-item"><input id="mergeKeepChk" type="checkbox" checked><span data-ui="mergeKeepUnmatched">Keep unmatched lines from 2nd track</span></label>
+          </div>
+          <div class="field-block">
+            <label class="field-label" for="mergePasteArea" data-ui="mergePasteLabel">Or paste 2nd track</label>
+            <textarea id="mergePasteArea" rows="4" spellcheck="false"></textarea>
+            <button id="mergePasteBtn" type="button" class="btn btn-quiet" data-ui="mergePasteApply">Apply 2nd track</button>
+          </div>
+        </div>
+
+        <div id="panelClean" role="tabpanel" aria-labelledby="tabClean" class="tool-panel" hidden>
+          <div class="check-list">
+            <label class="check-item"><input id="cleanTagsChk" type="checkbox"><span data-ui="cleanTags">Remove HTML &amp; ASS tags (&lt;i&gt;, {\an8})</span></label>
+            <label class="check-item"><input id="cleanSdhChk" type="checkbox"><span data-ui="cleanSdh">Remove SDH cues ([music], (sighs), ♪)</span></label>
+            <label class="check-item"><input id="cleanSpeakersChk" type="checkbox"><span data-ui="cleanSpeakers">Remove speaker prefixes (NAME:)</span></label>
+            <label class="check-item"><input id="cleanDropEmptyChk" type="checkbox" checked><span data-ui="cleanDropEmpty">Drop empty cues after cleanup</span></label>
+          </div>
+          <hr class="divider">
+          <div class="field-block">
+            <label class="field-label" for="zhModeSelect" data-ui="zhConvertLabel">Chinese script conversion</label>
+            <select id="zhModeSelect" class="field-select">
+              <option value="none" data-ui="zhNone">No change</option>
+              <option value="s2t" data-ui="zhS2T">Simplified → Traditional (TW phrases)</option>
+              <option value="t2s" data-ui="zhT2S">Traditional → Simplified</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <label class="field-label" for="widthModeSelect" data-ui="widthLabel">Width normalization</label>
+            <select id="widthModeSelect" class="field-select">
+              <option value="none" data-ui="widthNone">No change</option>
+              <option value="half" data-ui="widthHalf">Full → Half width (ASCII &amp; digits)</option>
+              <option value="full" data-ui="widthFull">Half → Full width (CJK punctuation)</option>
+            </select>
+          </div>
+          <p class="field-hint" data-ui="cleanNote">Offline dictionary covers high-frequency characters &amp; Taiwan media terms.</p>
+        </div>
+
+        <div id="panelExport" role="tabpanel" aria-labelledby="tabExport" class="tool-panel" hidden>
+          <div class="field-block">
+            <span class="field-label" data-ui="exportFormat">Output format</span>
+            <div class="seg-group" role="radiogroup" aria-label="Output format" dir="ltr">
+              <button id="fmtSrtBtn" type="button" class="seg-btn active" aria-pressed="true">SRT</button>
+              <button id="fmtVttBtn" type="button" class="seg-btn" aria-pressed="false">VTT</button>
+              <button id="fmtTxtBtn" type="button" class="seg-btn" aria-pressed="false">TXT</button>
+            </div>
+          </div>
+          <label id="txtTimeRow" class="check-item" hidden>
+            <input id="txtTimestampsChk" type="checkbox">
+            <span data-ui="txtTimestamps">Include timestamps in TXT transcript</span>
+          </label>
+          <p class="field-hint" data-ui="exportHint">Exports use UTF-8 without BOM so players and editors read them cleanly.</p>
+          <hr class="divider">
+          <div class="row-actions wrap">
+            <button id="undoBtn" type="button" class="btn btn-quiet" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+              <span data-ui="undoBtn">Undo</span>
+            </button>
+            <button id="resetEditsBtn" type="button" class="btn btn-quiet" data-ui="resetEdits">Reset edits</button>
+            <button id="clearAllBtn" type="button" class="btn btn-danger-quiet" data-ui="clearAll">Clear file</button>
+          </div>
+        </div>
+
+        <div class="action-dock">
+          <button id="copyBtn" type="button" class="btn btn-secondary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-ui="copyBtn">Copy</span>
+          </button>
+          <button id="downloadBtn" type="button" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span data-ui="downloadBtn">Download file</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="preview-pane" aria-label="Live preview">
+        <div class="preview-head">
+          <h2 class="preview-title" data-ui="previewTitle">Live preview</h2>
+          <div class="seg-group seg-sm" role="group" aria-label="Preview mode">
+            <button id="viewAllBtn" type="button" class="seg-btn active" aria-pressed="true" data-ui="viewAll">All</button>
+            <button id="viewChangedBtn" type="button" class="seg-btn" aria-pressed="false" data-ui="viewChanged">Changed</button>
+            <button id="viewRawBtn" type="button" class="seg-btn" aria-pressed="false" data-ui="viewRaw">Raw output</button>
+          </div>
+        </div>
+        <div id="statsBar" class="stats-bar" dir="ltr">
+          <span class="stat-item"><span class="stat-k" data-ui="statCues">Cues</span> <strong id="statCuesVal">0</strong></span>
+          <span class="stat-item"><span class="stat-k" data-ui="statDuration">Duration</span> <strong id="statDurVal">00:00:00</strong></span>
+          <span class="stat-item"><span class="stat-k" data-ui="statChanged">Changed</span> <strong id="statChgVal">0</strong></span>
+          <span id="statExtraWrap" class="stat-extra" hidden></span>
+        </div>
+        <div id="previewContainer" class="preview-body">
+          <p id="previewEmpty" class="empty-state" data-ui="emptyPreview">Open an .srt or .vtt file, paste text, or click Load sample to begin.</p>
+          <ol id="cueList" class="cue-list" hidden></ol>
+          <textarea id="rawOutputArea" class="raw-output" readonly spellcheck="false" aria-label="Raw output" hidden></textarea>
+          <button id="showAllRowsBtn" type="button" class="btn btn-quiet show-more-btn" data-ui="showAllRows" hidden>Show all</button>
+        </div>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+
+    <div class="dialog-top-tools">
+      <button id="shareApp" type="button" class="btn btn-secondary btn-full">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+        <span data-text="shareApp">Share this tool</span>
+      </button>
+      <div class="lang-row">
+        <label for="language" data-text="language">Language</label>
+        <select id="language" aria-label="Language"></select>
+      </div>
+    </div>
+
+    <div class="help-copy">
+      <p data-ui-html="helpIntro1"><strong>Local-only subtitle workbench.</strong> Every file you open stays strictly in browser memory. Nothing is uploaded, logged, or saved to external servers.</p>
+      <p data-ui-html="helpIntro2">Use <strong>Shift</strong> for global delay or <strong>two-point linear stretch</strong> to fix framerate drift (such as 23.976 ↔ 25 fps). Use <strong>Merge</strong> to stack a bilingual track by timestamp.</p>
+      <p data-ui-html="helpIntro3">Use <strong>Clean</strong> to strip HTML/ASS tags, hearing-impaired sound cues like <code>[music]</code>, normalize full/half-width characters, or convert Simplified ↔ Traditional Chinese offline.</p>
+      <p class="beta-note" data-ui-html="helpBeta"><strong>Beta v001 note:</strong> Full workbench UI is currently available in English and Traditional Chinese; other interface languages safely fall back to English while keeping Help and navigation localized.</p>
+    </div>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,10 +319,12 @@
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=srt-studio&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">View more apps by TaiOne ↗</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
   </dialog>
+
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 </body>
 </html>

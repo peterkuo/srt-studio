@@ -4,104 +4,1186 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="srt-studio — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="Local SRT &amp; VTT subtitle shifter, two-point framerate drift fixer, bilingual merger, tag cleaner and format converter. Zero uploads, works offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="srt-studio">
-  <meta property="og:description" content="srt-studio — a simple offline counter for phones, tablets and desktops.">
-  <title>srt-studio</title>
+  <meta property="og:title" content="SRT Studio — Local Subtitle Shifter &amp; Cleaner">
+  <meta property="og:description" content="Shift timestamps, fix FPS drift, merge bilingual tracks, clean SDH/HTML tags, convert Simplified/Traditional Chinese, and export SRT, VTT, or TXT locally.">
+  <title>SRT Studio</title>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
-/* Keep the backdrop full-bleed and the header below the upper blur. */
-:root { --top-gap: 40px }
+:root {
+  --bg: #f6f4ee;
+  --surface: #fffefa;
+  --surface-alt: #f0ede4;
+  --ink: #25302a;
+  --ink-soft: #58635c;
+  --accent: #2f5948;
+  --accent-hover: #244739;
+  --accent-soft: #e3ece7;
+  --line: #dcd8cd;
+  --line-strong: #c6c1b3;
+  --warn: #8a560f;
+  --warn-bg: #fdf4e3;
+  --danger: #8b352f;
+  --danger-bg: #f9ebe9;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --tap-min: 44px;
+  --top-gap: 28px;
+  --font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font: 100%/1.5 var(--font-sans);
+  background: var(--bg);
+  color: var(--ink);
+}
+
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px,6svh,72px) }
+  :root { --top-gap: clamp(24px, 4svh, 52px); }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 16px; }
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:max(7.4rem,112px); max-width:none; white-space:nowrap }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.25rem }
-.footer-links a { min-height:44px; display:inline-flex; align-items:center }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
 
-#update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+* { box-sizing: border-box; }
 
-/* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
-#toast { position:fixed; inset:auto auto calc(env(safe-area-inset-bottom,0px) + 18px) 50%; transform:translateX(-50%); margin:0; padding:10px 16px; border:0; border-radius:999px; background:var(--ink); color:var(--surface); font-size:.94rem; max-width:min(92vw,24rem); text-align:center; box-shadow:0 6px 20px #0003; pointer-events:none; opacity:0; transition:opacity .18s ease }
-#toast:popover-open, #toast.show { opacity:1 }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(18px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.error-banner {
+  width: min(100%, 72rem);
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--danger-bg);
+  border: 1px solid #e3b9b5;
+  color: var(--danger);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+.error-banner[hidden] { display: none; }
+
+.shell {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+/* Header (R100 compact, R042 unclickable plain-text release + by TaiOne) */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.brand-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.app-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.release-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  user-select: text;
+  white-space: nowrap;
+}
+.author-mark { opacity: 0.88; }
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.privacy-pill {
+  font-size: 0.78rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .privacy-pill { display: none; }
+}
+
+/* Base controls */
+button, select, input, textarea, #offline {
+  font: inherit;
+  color: inherit;
+}
+button, select, #offline {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 0;
+}
+.icon-btn:active { background: var(--surface-alt); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  line-height: 1.2;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.btn-full { width: 100%; }
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-primary:active:not(:disabled) { filter: brightness(0.92); }
+.btn-secondary {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.btn-secondary:hover:not(:disabled) { background: var(--surface-alt); }
+.btn-quiet {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+.btn-quiet:hover:not(:disabled) { background: #e5e1d5; }
+.btn-danger-quiet {
+  background: transparent;
+  border-color: #dfbab7;
+  color: var(--danger);
+}
+.btn-danger-quiet:hover:not(:disabled) { background: var(--danger-bg); }
+.link-btn {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 8px;
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.link-btn:hover { background: var(--accent-soft); }
+
+/* Source bar */
+.source-bar {
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.source-bar.drag-over {
+  border-color: var(--accent);
+  border-style: solid;
+  background: var(--accent-soft);
+}
+.source-bar.loaded {
+  border-style: solid;
+  border-color: var(--line);
+}
+@media (min-width: 760px) {
+  .source-bar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+.source-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.source-info .icon { color: var(--accent); width: 22px; height: 22px; }
+.source-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.source-title {
+  font-weight: 600;
+  font-size: 0.96rem;
+  overflow-wrap: anywhere;
+}
+.source-hint {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.source-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.paste-drawer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.paste-drawer[hidden] { display: none; }
+
+/* Main two-column workbench */
+.workbench {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+  flex: 1;
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .workbench {
+    grid-template-columns: minmax(320px, 370px) minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+.control-pane, .preview-pane {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.control-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Segmented tabs */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-alt);
+}
+.tab-btn {
+  min-width: 0;
+  min-height: 46px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 4px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.tool-panel {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tool-panel[hidden] { display: none; }
+
+.field-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.field-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.preset-label {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+.field-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+.status-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+}
+
+.mono-input, textarea, .field-select {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  padding: 9px 10px;
+  font-size: 0.92rem;
+  min-height: var(--tap-min);
+}
+.mono-input {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+textarea {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.offset-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.unit-label {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.sec-readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  min-width: 7.2ch;
+  text-align: end;
+}
+
+.nudge-grid, .preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.chip-btn {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 4px 6px;
+}
+.chip-btn:hover { background: var(--accent-soft); border-color: #b7cfc3; color: var(--accent); }
+.chip-sm { font-size: 0.78rem; padding: 4px 2px; }
+
+.divider {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2px 0;
+}
+
+.toggle-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.toggle-inline input, .check-item input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.point-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.point-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.point-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.pair-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.pair-inputs .mono-input {
+  font-size: 0.8rem;
+  padding: 8px 6px;
+}
+.arrow-sep { color: var(--ink-soft); font-weight: 600; }
+.rate-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  background: var(--surface-alt);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+}
+.mono-readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.check-item[hidden] { display: none; }
+
+.row-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.row-actions.wrap { flex-wrap: wrap; }
+
+.seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-alt);
+  border-radius: var(--radius-sm);
+}
+.seg-sm { display: inline-flex; width: auto; }
+.seg-btn {
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 4px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px #00000012;
+}
+
+.action-dock {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  background: #faf8f2;
+}
+
+/* Preview pane */
+.preview-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.preview-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 8px 14px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.stat-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.stat-k { color: var(--ink-soft); }
+.stat-extra {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stat-extra[hidden] { display: none; }
+.badge-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.preview-body {
+  padding: 10px 14px 14px;
+  min-height: 220px;
+  max-height: 62dvh;
+  overflow: auto;
+}
+@media (max-width: 899px) {
+  .preview-body { max-height: 46dvh; }
+}
+.empty-state {
+  margin: 28px auto;
+  max-width: 30rem;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+.empty-state[hidden] { display: none; }
+
+.cue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cue-list[hidden] { display: none; }
+.cue-row {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  gap: 8px 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.cue-row:last-child { border-bottom: 0; }
+.cue-row.is-changed { background: #f3f7f4; padding-inline: 8px; border-radius: 6px; }
+.cue-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  padding-top: 2px;
+}
+.cue-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cue-times {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.79rem;
+  color: var(--accent);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+}
+.cue-time-old {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+  font-size: 0.75rem;
+}
+.cue-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.cue-tag.tag-merged {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.cue-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.cue-text-old {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  border-inline-start: 2px solid var(--line-strong);
+  padding-inline-start: 8px;
+}
+
+.raw-output {
+  min-height: 300px;
+  border-color: var(--line);
+  background: #fbfaf5;
+}
+.raw-output[hidden] { display: none; }
+.show-more-btn {
+  width: 100%;
+  margin-top: 10px;
+}
+.show-more-btn[hidden] { display: none; }
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 18px 20px;
+}
+dialog::backdrop { background: #1f262259; }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+.dialog-top-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 65%;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  white-space: nowrap;
+}
+.help-copy p {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.help-copy code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  background: var(--surface-alt);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.beta-note {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  font-size: 0.85rem !important;
+  color: var(--ink-soft);
+}
+
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+#offline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--surface-alt);
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#offline small { color: var(--ink-soft); font-weight: 400; font-family: var(--font-mono); }
+
+/* Version history */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; color: var(--accent); }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: var(--radius-sm); min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; border: 0; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+h3 { margin: 14px 0 4px; font-size: 0.94rem; }
+dialog p { margin-top: 4px; font-size: 0.88rem; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 12px;
+  font-size: 0.88rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+/* R098 Top Layer Toast */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 8px 24px #00000033;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+#toast.has-action { pointer-events: auto; }
+.toast-action {
+  min-height: 36px;
+  min-width: 44px;
+  border: 1px solid #ffffff55;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  padding: 2px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.toast-action:hover { background: #ffffff22; }
+
+/* RTL safety */
+[dir="rtl"] .pair-inputs .arrow-sep { transform: scaleX(-1); }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">srt-studio</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-ui="errorBanner">Something went wrong. Your original file was not uploaded.</span>
+    <button id="errorResetBtn" type="button" class="btn btn-quiet" data-ui="errorReset">Reset settings</button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" class="app-title">SRT Studio</strong>
+        <span class="release-line" dir="ltr">
+          <small id="version"></small>
+          <span class="author-mark">by TaiOne</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <span class="privacy-pill" data-ui="privacyNote">100% local · zero uploads</span>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section id="dropZone" class="source-bar" aria-label="Subtitle source">
+      <div class="source-info">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        <div class="source-text">
+          <span id="fileNameLabel" class="source-title" data-ui="dropTitle">Open .srt or .vtt</span>
+          <span id="fileMetaLabel" class="source-hint" data-ui="dropHint">Drop a file here, pick from device, or paste text below.</span>
+        </div>
+      </div>
+      <div class="source-buttons">
+        <input id="fileInput" type="file" accept=".srt,.vtt,.txt,text/plain,text/vtt" hidden>
+        <button id="pickFileBtn" type="button" class="btn btn-secondary">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+          <span data-ui="pickFile">Choose file</span>
+        </button>
+        <button id="pasteToggleBtn" type="button" class="btn btn-quiet" data-ui="pasteBtn">Paste text</button>
+        <button id="sampleBtn" type="button" class="btn btn-quiet" data-ui="loadSample">Load sample</button>
+      </div>
+      <div id="pastePanel" class="paste-drawer" hidden>
+        <label class="field-label" for="pasteArea" data-ui="pastePrimaryTitle">Paste primary subtitle (.srt / .vtt)</label>
+        <textarea id="pasteArea" rows="5" spellcheck="false" data-ui-placeholder="pastePlaceholder" placeholder="1&#10;00:00:01,000 --> 00:00:04,000&#10;Hello world."></textarea>
+        <div class="row-actions">
+          <button id="applyPasteBtn" type="button" class="btn btn-secondary" data-ui="applyPaste">Apply text</button>
+          <button id="cancelPasteBtn" type="button" class="btn btn-quiet" data-ui="cancel">Cancel</button>
+        </div>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div class="workbench">
+      <section class="control-pane" aria-label="Tools">
+        <nav class="tabs" role="tablist" aria-label="Subtitle tools">
+          <button id="tabShift" type="button" role="tab" aria-selected="true" aria-controls="panelShift" class="tab-btn active" data-ui="tabShift">Shift</button>
+          <button id="tabMerge" type="button" role="tab" aria-selected="false" aria-controls="panelMerge" class="tab-btn" data-ui="tabMerge">Merge</button>
+          <button id="tabClean" type="button" role="tab" aria-selected="false" aria-controls="panelClean" class="tab-btn" data-ui="tabClean">Clean</button>
+          <button id="tabExport" type="button" role="tab" aria-selected="false" aria-controls="panelExport" class="tab-btn" data-ui="tabExport">Export</button>
+        </nav>
+
+        <div id="panelShift" role="tabpanel" aria-labelledby="tabShift" class="tool-panel">
+          <div class="field-block">
+            <div class="field-head">
+              <label class="field-label" for="offsetInput" data-ui="offsetLabel">Global offset (ms)</label>
+              <button id="offsetZeroBtn" type="button" class="link-btn" data-ui="offsetReset">Zero</button>
+            </div>
+            <div class="offset-row" dir="ltr">
+              <input id="offsetInput" type="number" step="50" value="0" class="mono-input">
+              <span class="unit-label">ms</span>
+              <span id="offsetSecReadout" class="sec-readout">+0.000s</span>
+            </div>
+            <div class="nudge-grid" dir="ltr">
+              <button id="nudgeM1000" type="button" class="chip-btn">−1s</button>
+              <button id="nudgeM500" type="button" class="chip-btn">−0.5s</button>
+              <button id="nudgeM100" type="button" class="chip-btn">−0.1s</button>
+              <button id="nudgeP100" type="button" class="chip-btn">+0.1s</button>
+              <button id="nudgeP500" type="button" class="chip-btn">+0.5s</button>
+              <button id="nudgeP1000" type="button" class="chip-btn">+1s</button>
+            </div>
+            <p class="field-hint" data-ui="offsetHint">Positive delays subtitles; negative moves them earlier.</p>
+          </div>
+
+          <hr class="divider">
+
+          <div class="field-block">
+            <div class="field-head">
+              <span class="field-label" data-ui="stretchTitle">Framerate drift / two-point stretch</span>
+              <label class="toggle-inline">
+                <input id="stretchToggle" type="checkbox">
+                <span data-ui="stretchEnable">Enable</span>
+              </label>
+            </div>
+            <div class="preset-label" data-ui="stretchPresets">Quick FPS ratio</div>
+            <div class="preset-grid" dir="ltr">
+              <button id="fps23976To25" type="button" class="chip-btn chip-sm">23.976→25</button>
+              <button id="fps25To23976" type="button" class="chip-btn chip-sm">25→23.976</button>
+              <button id="fps23976To24" type="button" class="chip-btn chip-sm">23.976→24</button>
+              <button id="fps24To23976" type="button" class="chip-btn chip-sm">24→23.976</button>
+              <button id="fps24To25" type="button" class="chip-btn chip-sm">24→25</button>
+              <button id="fps25To24" type="button" class="chip-btn chip-sm">25→24</button>
+            </div>
+            <div class="point-grid">
+              <div class="point-row">
+                <div class="point-head">
+                  <span data-ui="cueALabel">Cue A original → target</span>
+                  <button id="pickCueABtn" type="button" class="link-btn" data-ui="pickCueA">First cue</button>
+                </div>
+                <div class="pair-inputs" dir="ltr">
+                  <input id="pointAOrig" type="text" class="mono-input" placeholder="00:00:01,000" aria-label="Point A original timestamp">
+                  <span class="arrow-sep" aria-hidden="true">→</span>
+                  <input id="pointATarget" type="text" class="mono-input" placeholder="00:00:01,000" aria-label="Point A target timestamp">
+                </div>
+              </div>
+              <div class="point-row">
+                <div class="point-head">
+                  <span data-ui="cueBLabel">Cue B original → target</span>
+                  <button id="pickCueBBtn" type="button" class="link-btn" data-ui="pickCueB">Last cue</button>
+                </div>
+                <div class="pair-inputs" dir="ltr">
+                  <input id="pointBOrig" type="text" class="mono-input" placeholder="00:50:00,000" aria-label="Point B original timestamp">
+                  <span class="arrow-sep" aria-hidden="true">→</span>
+                  <input id="pointBTarget" type="text" class="mono-input" placeholder="00:50:03,000" aria-label="Point B target timestamp">
+                </div>
+              </div>
+            </div>
+            <div class="rate-line">
+              <span data-ui="stretchReadout">Rate</span>
+              <span id="stretchRateLabel" class="mono-readout" dir="ltr">1.000000×</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="panelMerge" role="tabpanel" aria-labelledby="tabMerge" class="tool-panel" hidden>
+          <div class="field-block">
+            <span class="field-label" data-ui="mergeTitle">Bilingual subtitle merge</span>
+            <p class="field-hint" data-ui="mergeDesc">Align a second track automatically by timestamp overlap or midpoint.</p>
+            <input id="mergeFileInput" type="file" accept=".srt,.vtt,.txt,text/plain,text/vtt" hidden>
+            <div class="row-actions">
+              <button id="mergePickBtn" type="button" class="btn btn-secondary" data-ui="mergePick">Load 2nd file</button>
+              <button id="mergeSampleBtn" type="button" class="btn btn-quiet" data-ui="mergeSample">Use sample pair</button>
+              <button id="mergeClearBtn" type="button" class="btn btn-quiet" data-ui="mergeClear" hidden>Remove 2nd</button>
+            </div>
+            <p id="mergeStatus" class="status-note" data-ui="mergeEmpty">No secondary subtitle loaded yet.</p>
+          </div>
+          <div class="field-block">
+            <label class="field-label" for="mergeToleranceInput" data-ui="mergeTolerance">Alignment tolerance (ms)</label>
+            <input id="mergeToleranceInput" type="number" min="0" max="10000" step="100" value="1200" class="mono-input" dir="ltr">
+          </div>
+          <div class="check-list">
+            <label class="check-item"><input id="mergeSwapChk" type="checkbox"><span data-ui="mergeSwap">Put 2nd track on top</span></label>
+            <label class="check-item"><input id="mergeKeepChk" type="checkbox" checked><span data-ui="mergeKeepUnmatched">Keep unmatched lines from 2nd track</span></label>
+          </div>
+          <div class="field-block">
+            <label class="field-label" for="mergePasteArea" data-ui="mergePasteLabel">Or paste 2nd track</label>
+            <textarea id="mergePasteArea" rows="4" spellcheck="false"></textarea>
+            <button id="mergePasteBtn" type="button" class="btn btn-quiet" data-ui="mergePasteApply">Apply 2nd track</button>
+          </div>
+        </div>
+
+        <div id="panelClean" role="tabpanel" aria-labelledby="tabClean" class="tool-panel" hidden>
+          <div class="check-list">
+            <label class="check-item"><input id="cleanTagsChk" type="checkbox"><span data-ui="cleanTags">Remove HTML &amp; ASS tags (&lt;i&gt;, {\an8})</span></label>
+            <label class="check-item"><input id="cleanSdhChk" type="checkbox"><span data-ui="cleanSdh">Remove SDH cues ([music], (sighs), ♪)</span></label>
+            <label class="check-item"><input id="cleanSpeakersChk" type="checkbox"><span data-ui="cleanSpeakers">Remove speaker prefixes (NAME:)</span></label>
+            <label class="check-item"><input id="cleanDropEmptyChk" type="checkbox" checked><span data-ui="cleanDropEmpty">Drop empty cues after cleanup</span></label>
+          </div>
+          <hr class="divider">
+          <div class="field-block">
+            <label class="field-label" for="zhModeSelect" data-ui="zhConvertLabel">Chinese script conversion</label>
+            <select id="zhModeSelect" class="field-select">
+              <option value="none" data-ui="zhNone">No change</option>
+              <option value="s2t" data-ui="zhS2T">Simplified → Traditional (TW phrases)</option>
+              <option value="t2s" data-ui="zhT2S">Traditional → Simplified</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <label class="field-label" for="widthModeSelect" data-ui="widthLabel">Width normalization</label>
+            <select id="widthModeSelect" class="field-select">
+              <option value="none" data-ui="widthNone">No change</option>
+              <option value="half" data-ui="widthHalf">Full → Half width (ASCII &amp; digits)</option>
+              <option value="full" data-ui="widthFull">Half → Full width (CJK punctuation)</option>
+            </select>
+          </div>
+          <p class="field-hint" data-ui="cleanNote">Offline dictionary covers high-frequency characters &amp; Taiwan media terms.</p>
+        </div>
+
+        <div id="panelExport" role="tabpanel" aria-labelledby="tabExport" class="tool-panel" hidden>
+          <div class="field-block">
+            <span class="field-label" data-ui="exportFormat">Output format</span>
+            <div class="seg-group" role="radiogroup" aria-label="Output format" dir="ltr">
+              <button id="fmtSrtBtn" type="button" class="seg-btn active" aria-pressed="true">SRT</button>
+              <button id="fmtVttBtn" type="button" class="seg-btn" aria-pressed="false">VTT</button>
+              <button id="fmtTxtBtn" type="button" class="seg-btn" aria-pressed="false">TXT</button>
+            </div>
+          </div>
+          <label id="txtTimeRow" class="check-item" hidden>
+            <input id="txtTimestampsChk" type="checkbox">
+            <span data-ui="txtTimestamps">Include timestamps in TXT transcript</span>
+          </label>
+          <p class="field-hint" data-ui="exportHint">Exports use UTF-8 without BOM so players and editors read them cleanly.</p>
+          <hr class="divider">
+          <div class="row-actions wrap">
+            <button id="undoBtn" type="button" class="btn btn-quiet" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+              <span data-ui="undoBtn">Undo</span>
+            </button>
+            <button id="resetEditsBtn" type="button" class="btn btn-quiet" data-ui="resetEdits">Reset edits</button>
+            <button id="clearAllBtn" type="button" class="btn btn-danger-quiet" data-ui="clearAll">Clear file</button>
+          </div>
+        </div>
+
+        <div class="action-dock">
+          <button id="copyBtn" type="button" class="btn btn-secondary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-ui="copyBtn">Copy</span>
+          </button>
+          <button id="downloadBtn" type="button" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span data-ui="downloadBtn">Download file</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="preview-pane" aria-label="Live preview">
+        <div class="preview-head">
+          <h2 class="preview-title" data-ui="previewTitle">Live preview</h2>
+          <div class="seg-group seg-sm" role="group" aria-label="Preview mode">
+            <button id="viewAllBtn" type="button" class="seg-btn active" aria-pressed="true" data-ui="viewAll">All</button>
+            <button id="viewChangedBtn" type="button" class="seg-btn" aria-pressed="false" data-ui="viewChanged">Changed</button>
+            <button id="viewRawBtn" type="button" class="seg-btn" aria-pressed="false" data-ui="viewRaw">Raw output</button>
+          </div>
+        </div>
+        <div id="statsBar" class="stats-bar" dir="ltr">
+          <span class="stat-item"><span class="stat-k" data-ui="statCues">Cues</span> <strong id="statCuesVal">0</strong></span>
+          <span class="stat-item"><span class="stat-k" data-ui="statDuration">Duration</span> <strong id="statDurVal">00:00:00</strong></span>
+          <span class="stat-item"><span class="stat-k" data-ui="statChanged">Changed</span> <strong id="statChgVal">0</strong></span>
+          <span id="statExtraWrap" class="stat-extra" hidden></span>
+        </div>
+        <div id="previewContainer" class="preview-body">
+          <p id="previewEmpty" class="empty-state" data-ui="emptyPreview">Open an .srt or .vtt file, paste text, or click Load sample to begin.</p>
+          <ol id="cueList" class="cue-list" hidden></ol>
+          <textarea id="rawOutputArea" class="raw-output" readonly spellcheck="false" aria-label="Raw output" hidden></textarea>
+          <button id="showAllRowsBtn" type="button" class="btn btn-quiet show-more-btn" data-ui="showAllRows" hidden>Show all</button>
+        </div>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+
+    <div class="dialog-top-tools">
+      <button id="shareApp" type="button" class="btn btn-secondary btn-full">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+        <span data-text="shareApp">Share this tool</span>
+      </button>
+      <div class="lang-row">
+        <label for="language" data-text="language">Language</label>
+        <select id="language" aria-label="Language"></select>
+      </div>
+    </div>
+
+    <div class="help-copy">
+      <p data-ui-html="helpIntro1"><strong>Local-only subtitle workbench.</strong> Every file you open stays strictly in browser memory. Nothing is uploaded, logged, or saved to external servers.</p>
+      <p data-ui-html="helpIntro2">Use <strong>Shift</strong> for global delay or <strong>two-point linear stretch</strong> to fix framerate drift (such as 23.976 ↔ 25 fps). Use <strong>Merge</strong> to stack a bilingual track by timestamp.</p>
+      <p data-ui-html="helpIntro3">Use <strong>Clean</strong> to strip HTML/ASS tags, hearing-impaired sound cues like <code>[music]</code>, normalize full/half-width characters, or convert Simplified ↔ Traditional Chinese offline.</p>
+      <p class="beta-note" data-ui-html="helpBeta"><strong>Beta v001 note:</strong> Full workbench UI is currently available in English and Traditional Chinese; other interface languages safely fall back to English while keeping Help and navigation localized.</p>
+    </div>
+
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=srt-studio&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">View more apps by TaiOne ↗</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
 Copyright (c) 2026 TaiOne
@@ -126,6 +1208,7 @@ SOFTWARE.</pre></details>
       </div>
     </footer>
   </dialog>
+
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
 const RELEASE = 'v001';
@@ -136,6 +1219,12 @@ const RELEASE = 'v001';
 const messages = {
   "en": {
     "name": "English",
+    "appTitle": "SRT Studio",
+    "shareApp": "Share this tool",
+    "shareCopied": "Link copied",
+    "shareDesc": "Local SRT/VTT subtitle shifter, merger and cleaner. Zero uploads.",
+    "otherApps": "View more apps by TaiOne ↗",
+    "otherAppsLabel": "View more apps by TaiOne (opens in a new tab)",
     "pastTitle": "Version history",
     "pastCurrent": "Current version",
     "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
@@ -158,7 +1247,7 @@ const messages = {
     "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
     "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
     "feedback": "Report issue / suggestion / wish",
-    "clear": "Clear",
+    "clear": "Reset",
     "checkUpdate": "Check for updates and install",
     "checking": "Checking…",
     "latest": "Already up to date.",
@@ -167,6 +1256,12 @@ const messages = {
   },
   "zh-TW": {
     "name": "繁體中文",
+    "appTitle": "字幕校準器",
+    "shareApp": "分享這個工具",
+    "shareCopied": "已複製分享連結",
+    "shareDesc": "純本機 SRT／VTT 字幕時間軸校準、雙語合併與清理器，零上傳。",
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "otherAppsLabel": "查看 TaiOne 的其他應用程式（另開分頁）",
     "pastTitle": "歷史版本",
     "pastCurrent": "目前版本",
     "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
@@ -189,7 +1284,7 @@ const messages = {
     "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
     "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
     "feedback": "回報問題／建議／敲碗",
-    "clear": "清除",
+    "clear": "重設",
     "checkUpdate": "檢查更新並安裝",
     "checking": "檢查中…",
     "latest": "已是最新版。",
@@ -198,6 +1293,12 @@ const messages = {
   },
   "zh-CN": {
     "name": "简体中文",
+    "appTitle": "字幕校准器",
+    "shareApp": "分享此工具",
+    "shareCopied": "已复制分享链接",
+    "shareDesc": "纯本地 SRT/VTT 字幕时间轴校准、双语合并与清理工具，零上传。",
+    "otherApps": "查看 TaiOne 的其他应用 ↗",
+    "otherAppsLabel": "查看 TaiOne 的其他应用（在新标签页打开）",
     "pastTitle": "历史版本",
     "pastCurrent": "当前版本",
     "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
@@ -220,7 +1321,7 @@ const messages = {
     "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
     "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
     "feedback": "反馈问题／建议／许愿",
-    "clear": "清除",
+    "clear": "重置",
     "checkUpdate": "检查更新并安装",
     "checking": "检查中…",
     "latest": "已是最新版。",
@@ -229,6 +1330,12 @@ const messages = {
   },
   "ja": {
     "name": "日本語",
+    "appTitle": "字幕シンク調整",
+    "shareApp": "このツールを共有",
+    "shareCopied": "リンクをコピーしました",
+    "shareDesc": "アップロード不要のローカル SRT/VTT 字幕調整・結合・クリーンアップツール。",
+    "otherApps": "TaiOne の他のアプリを見る ↗",
+    "otherAppsLabel": "TaiOne の他のアプリを見る（新しいタブで開く）",
     "pastTitle": "バージョン履歴",
     "pastCurrent": "現在のバージョン",
     "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
@@ -251,7 +1358,7 @@ const messages = {
     "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
     "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
     "feedback": "不具合報告・ご提案・リクエスト",
-    "clear": "クリア",
+    "clear": "リセット",
     "checkUpdate": "更新を確認してインストール",
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
@@ -260,6 +1367,12 @@ const messages = {
   },
   "ko": {
     "name": "한국어",
+    "appTitle": "자막 싱크 편집기",
+    "shareApp": "이 도구 공유",
+    "shareCopied": "링크를 복사했습니다",
+    "shareDesc": "업로드 없는 로컬 SRT/VTT 자막 싱크 조정, 병합 및 정리 도구.",
+    "otherApps": "TaiOne의 다른 앱 보기 ↗",
+    "otherAppsLabel": "TaiOne의 다른 앱 보기(새 탭에서 열기)",
     "pastTitle": "버전 기록",
     "pastCurrent": "현재 버전",
     "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
@@ -291,6 +1404,12 @@ const messages = {
   },
   "es": {
     "name": "Español",
+    "appTitle": "Ajustador de subtítulos",
+    "shareApp": "Compartir esta herramienta",
+    "shareCopied": "Enlace copiado",
+    "shareDesc": "Ajuste, fusión y limpieza local de subtítulos SRT/VTT sin subidas.",
+    "otherApps": "Ver más apps de TaiOne ↗",
+    "otherAppsLabel": "Ver más apps de TaiOne (se abre en una pestaña nueva)",
     "pastTitle": "Historial de versiones",
     "pastCurrent": "Versión actual",
     "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
@@ -313,7 +1432,7 @@ const messages = {
     "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
     "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
     "feedback": "Reportar problema / sugerencia / idea",
-    "clear": "Borrar",
+    "clear": "Restablecer",
     "checkUpdate": "Buscar e instalar actualizaciones",
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
@@ -322,6 +1441,12 @@ const messages = {
   },
   "pt": {
     "name": "Português",
+    "appTitle": "Ajuste de legendas",
+    "shareApp": "Compartilhar esta ferramenta",
+    "shareCopied": "Link copiado",
+    "shareDesc": "Ajuste, mesclagem e limpeza local de legendas SRT/VTT sem envios.",
+    "otherApps": "Ver mais apps de TaiOne ↗",
+    "otherAppsLabel": "Ver mais apps de TaiOne (abre em nova aba)",
     "pastTitle": "Histórico de versões",
     "pastCurrent": "Versão atual",
     "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
@@ -344,7 +1469,7 @@ const messages = {
     "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
     "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
     "feedback": "Relatar problema / sugestão / ideia",
-    "clear": "Limpar",
+    "clear": "Redefinir",
     "checkUpdate": "Verificar e instalar atualizações",
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
@@ -353,6 +1478,12 @@ const messages = {
   },
   "fr": {
     "name": "Français",
+    "appTitle": "Outil de sous-titres",
+    "shareApp": "Partager cet outil",
+    "shareCopied": "Lien copié",
+    "shareDesc": "Décalage, fusion et nettoyage local de sous-titres SRT/VTT sans envoi.",
+    "otherApps": "Voir les autres applis de TaiOne ↗",
+    "otherAppsLabel": "Voir les autres applis de TaiOne (nouvel onglet)",
     "pastTitle": "Historique des versions",
     "pastCurrent": "Version actuelle",
     "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
@@ -375,7 +1506,7 @@ const messages = {
     "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
     "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
     "feedback": "Signaler un bug / suggestion / idée",
-    "clear": "Effacer",
+    "clear": "Réinitialiser",
     "checkUpdate": "Rechercher et installer les mises à jour",
     "checking": "Vérification…",
     "latest": "La version est à jour.",
@@ -384,6 +1515,12 @@ const messages = {
   },
   "de": {
     "name": "Deutsch",
+    "appTitle": "Untertitel-Werkzeug",
+    "shareApp": "Dieses Werkzeug teilen",
+    "shareCopied": "Link kopiert",
+    "shareDesc": "Lokales Verschieben, Zusammenführen und Bereinigen von SRT/VTT-Untertiteln.",
+    "otherApps": "Weitere Apps von TaiOne ansehen ↗",
+    "otherAppsLabel": "Weitere Apps von TaiOne ansehen (öffnet in neuem Tab)",
     "pastTitle": "Versionsverlauf",
     "pastCurrent": "Aktuelle Version",
     "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
@@ -406,7 +1543,7 @@ const messages = {
     "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
     "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
     "feedback": "Problem melden / Vorschlag / Wunsch",
-    "clear": "Löschen",
+    "clear": "Zurücksetzen",
     "checkUpdate": "Updates suchen und installieren",
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
@@ -415,6 +1552,12 @@ const messages = {
   },
   "it": {
     "name": "Italiano",
+    "appTitle": "Editor di sottotitoli",
+    "shareApp": "Condividi questo strumento",
+    "shareCopied": "Link copiato",
+    "shareDesc": "Sincronizzazione, unione e pulizia locale di sottotitoli SRT/VTT.",
+    "otherApps": "Altre app di TaiOne ↗",
+    "otherAppsLabel": "Altre app di TaiOne (apre in una nuova scheda)",
     "pastTitle": "Cronologia versioni",
     "pastCurrent": "Versione attuale",
     "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
@@ -437,7 +1580,7 @@ const messages = {
     "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
     "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
     "feedback": "Segnala problema / suggerimento / idea",
-    "clear": "Azzera",
+    "clear": "Ripristina",
     "checkUpdate": "Cerca e installa aggiornamenti",
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
@@ -446,6 +1589,12 @@ const messages = {
   },
   "ru": {
     "name": "Русский",
+    "appTitle": "Редактор субтитров",
+    "shareApp": "Поделиться инструментом",
+    "shareCopied": "Ссылка скопирована",
+    "shareDesc": "Локальный сдвиг, объединение и очистка субтитров SRT/VTT без загрузки.",
+    "otherApps": "Другие приложения TaiOne ↗",
+    "otherAppsLabel": "Другие приложения TaiOne (откроется в новой вкладке)",
     "pastTitle": "История версий",
     "pastCurrent": "Текущая версия",
     "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
@@ -477,6 +1626,12 @@ const messages = {
   },
   "tr": {
     "name": "Türkçe",
+    "appTitle": "Altyazı Düzenleyici",
+    "shareApp": "Bu aracı paylaş",
+    "shareCopied": "Bağlantı kopyalandı",
+    "shareDesc": "Yükleme olmadan yerel SRT/VTT altyazı kaydırma, birleştirme ve temizleme.",
+    "otherApps": "TaiOne’ın diğer uygulamaları ↗",
+    "otherAppsLabel": "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
     "pastTitle": "Sürüm geçmişi",
     "pastCurrent": "Geçerli sürüm",
     "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
@@ -508,6 +1663,12 @@ const messages = {
   },
   "ar": {
     "name": "العربية",
+    "appTitle": "محرر الترجمات",
+    "shareApp": "مشاركة هذه الأداة",
+    "shareCopied": "تم نسخ الرابط",
+    "shareDesc": "أداة محلية لضبط وتنسيق ودمج ملفات الترجمة SRT/VTT دون رفع.",
+    "otherApps": "عرض تطبيقات TaiOne الأخرى ↗",
+    "otherAppsLabel": "عرض تطبيقات TaiOne الأخرى (يفتح في علامة تبويب جديدة)",
     "pastTitle": "سجل الإصدارات",
     "pastCurrent": "الإصدار الحالي",
     "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
@@ -530,7 +1691,7 @@ const messages = {
     "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
     "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
     "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
-    "clear": "مسح",
+    "clear": "إعادة ضبط",
     "checkUpdate": "التحقق من التحديثات وتثبيتها",
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
@@ -539,6 +1700,12 @@ const messages = {
   },
   "hi": {
     "name": "हिन्दी",
+    "appTitle": "सबटाइटल संपादक",
+    "shareApp": "यह टूल साझा करें",
+    "shareCopied": "लिंक कॉपी हुआ",
+    "shareDesc": "बिना अपलोड के लोकल SRT/VTT सबटाइटल शिफ़्ट, मर्ज और क्लीन करें।",
+    "otherApps": "TaiOne के अन्य ऐप देखें ↗",
+    "otherAppsLabel": "TaiOne के अन्य ऐप देखें (नए टैब में खुलता है)",
     "pastTitle": "संस्करण इतिहास",
     "pastCurrent": "मौजूदा संस्करण",
     "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
@@ -570,6 +1737,12 @@ const messages = {
   },
   "bn": {
     "name": "বাংলা",
+    "appTitle": "সাবটাইটেল সম্পাদক",
+    "shareApp": "এই টুলটি শেয়ার করুন",
+    "shareCopied": "লিঙ্ক কপি হয়েছে",
+    "shareDesc": "আপলোড ছাড়াই লোকাল SRT/VTT সাবটাইটেল সময় সমন্বয়, মার্জ ও ক্লিন করুন।",
+    "otherApps": "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗",
+    "otherAppsLabel": "TaiOne-এর অন্যান্য অ্যাপ দেখুন (নতুন ট্যাবে খুলবে)",
     "pastTitle": "সংস্করণের ইতিহাস",
     "pastCurrent": "বর্তমান সংস্করণ",
     "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
@@ -592,7 +1765,7 @@ const messages = {
     "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
     "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
     "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
-    "clear": "মুছুন",
+    "clear": "রিসেট",
     "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
@@ -601,6 +1774,12 @@ const messages = {
   },
   "id": {
     "name": "Bahasa Indonesia",
+    "appTitle": "Editor Subtitel",
+    "shareApp": "Bagikan alat ini",
+    "shareCopied": "Tautan disalin",
+    "shareDesc": "Alat lokal untuk menggeser, menggabungkan, dan membersihkan subtitel SRT/VTT.",
+    "otherApps": "Lihat aplikasi TaiOne lainnya ↗",
+    "otherAppsLabel": "Lihat aplikasi TaiOne lainnya (buka di tab baru)",
     "pastTitle": "Riwayat versi",
     "pastCurrent": "Versi saat ini",
     "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
@@ -623,7 +1802,7 @@ const messages = {
     "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
     "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
     "feedback": "Laporkan masalah / saran / ide aplikasi",
-    "clear": "Hapus",
+    "clear": "Reset",
     "checkUpdate": "Periksa dan instal pembaruan",
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
@@ -632,6 +1811,12 @@ const messages = {
   },
   "vi": {
     "name": "Tiếng Việt",
+    "appTitle": "Chỉnh phụ đề",
+    "shareApp": "Chia sẻ công cụ này",
+    "shareCopied": "Đã sao chép liên kết",
+    "shareDesc": "Công cụ cục bộ căn chỉnh, gộp và dọn dẹp phụ đề SRT/VTT không cần tải lên.",
+    "otherApps": "Xem ứng dụng khác của TaiOne ↗",
+    "otherAppsLabel": "Xem ứng dụng khác của TaiOne (mở tab mới)",
     "pastTitle": "Lịch sử phiên bản",
     "pastCurrent": "Phiên bản hiện tại",
     "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
@@ -654,7 +1839,7 @@ const messages = {
     "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
     "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
     "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
-    "clear": "Xóa",
+    "clear": "Đặt lại",
     "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
@@ -663,6 +1848,12 @@ const messages = {
   },
   "th": {
     "name": "ไทย",
+    "appTitle": "เครื่องมือปรับซับ",
+    "shareApp": "แชร์เครื่องมือนี้",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareDesc": "ปรับเวลา รวมสองภาษา และทำความสะอาดซับไตเติล SRT/VTT บนเครื่องโดยไม่อัปโหลด",
+    "otherApps": "ดูแอปอื่นของ TaiOne ↗",
+    "otherAppsLabel": "ดูแอปอื่นของ TaiOne (เปิดแท็บใหม่)",
     "pastTitle": "ประวัติเวอร์ชัน",
     "pastCurrent": "เวอร์ชันปัจจุบัน",
     "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
@@ -685,12 +1876,198 @@ const messages = {
     "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
     "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
     "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
-    "clear": "ล้าง",
+    "clear": "รีเซ็ต",
     "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
     "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+// Beta v001 workbench copy: full English + Traditional Chinese, safe fallback to English.
+const uiStrings = {
+  "en": {
+    "betaBadge": "Beta",
+    "privacyNote": "100% local · zero uploads",
+    "dropTitle": "Open .srt or .vtt",
+    "dropHint": "Drop a file here, pick from device, or paste text below.",
+    "pickFile": "Choose file",
+    "loadSample": "Load sample",
+    "pasteBtn": "Paste text",
+    "pastePrimaryTitle": "Paste primary subtitle (.srt / .vtt)",
+    "pastePlaceholder": "1\n00:00:01,000 --> 00:00:04,000\nHello world.",
+    "applyPaste": "Apply text",
+    "cancel": "Cancel",
+    "tabShift": "Shift",
+    "tabMerge": "Merge",
+    "tabClean": "Clean",
+    "tabExport": "Export",
+    "offsetLabel": "Global offset (ms)",
+    "offsetHint": "Positive delays subtitles; negative moves them earlier.",
+    "offsetReset": "Zero",
+    "stretchTitle": "Framerate drift / two-point stretch",
+    "stretchEnable": "Enable linear stretch",
+    "stretchPresets": "Quick FPS ratio",
+    "cueALabel": "Cue A original → target",
+    "cueBLabel": "Cue B original → target",
+    "pickCueA": "First cue",
+    "pickCueB": "Last cue",
+    "stretchReadout": "Rate",
+    "mergeTitle": "Bilingual subtitle merge",
+    "mergeDesc": "Align a second track automatically by timestamp overlap or midpoint.",
+    "mergePick": "Load 2nd file",
+    "mergeSample": "Use sample pair",
+    "mergeClear": "Remove 2nd",
+    "mergeTolerance": "Alignment tolerance (ms)",
+    "mergeSwap": "Put 2nd track on top",
+    "mergeKeepUnmatched": "Keep unmatched lines from 2nd track",
+    "mergePasteLabel": "Or paste 2nd track",
+    "mergePasteApply": "Apply 2nd track",
+    "mergeEmpty": "No secondary subtitle loaded yet.",
+    "cleanTags": "Remove HTML & ASS tags (<i>, {\\an8})",
+    "cleanSdh": "Remove SDH cues ([music], (sighs), ♪)",
+    "cleanSpeakers": "Remove speaker prefixes (NAME:)",
+    "cleanDropEmpty": "Drop empty cues after cleanup",
+    "zhConvertLabel": "Chinese script conversion",
+    "zhNone": "No change",
+    "zhS2T": "Simplified → Traditional (TW phrases)",
+    "zhT2S": "Traditional → Simplified",
+    "widthLabel": "Width normalization",
+    "widthNone": "No change",
+    "widthHalf": "Full → Half width (ASCII & digits)",
+    "widthFull": "Half → Full width (CJK punctuation)",
+    "cleanNote": "Offline dictionary covers high-frequency characters & Taiwan media terms.",
+    "exportFormat": "Output format",
+    "txtTimestamps": "Include timestamps in TXT transcript",
+    "exportHint": "Exports use UTF-8 without BOM so players and editors read them cleanly.",
+    "downloadBtn": "Download file",
+    "copyBtn": "Copy",
+    "undoBtn": "Undo",
+    "resetEdits": "Reset edits",
+    "clearAll": "Clear file",
+    "previewTitle": "Live preview",
+    "viewAll": "All",
+    "viewChanged": "Changed",
+    "viewRaw": "Raw output",
+    "emptyPreview": "Open an .srt or .vtt file, paste text, or click Load sample to begin.",
+    "noChanged": "No cues modified yet. Adjust Shift, Merge, or Clean controls.",
+    "statCues": "Cues",
+    "statDuration": "Duration",
+    "statChanged": "Changed",
+    "statClamped": "Clamped",
+    "statDropped": "Dropped",
+    "statOverlap": "Overlaps",
+    "showAllRows": "Show all",
+    "copiedToast": "Copied to clipboard",
+    "copyFailed": "Copy failed — switch to Raw output and copy manually.",
+    "downloadedToast": "Downloaded",
+    "sampleLoaded": "Sample subtitle loaded",
+    "samplePairLoaded": "Sample bilingual pair loaded",
+    "fileLoaded": "Loaded",
+    "noValidCues": "No valid subtitle cues found. Check SRT/VTT timestamps.",
+    "encodingFallback": "Decoded as",
+    "resetDone": "Edits reset",
+    "clearedDone": "Workspace cleared",
+    "undoDone": "Reverted last change",
+    "undoAction": "Undo",
+    "errorBanner": "Something went wrong. Your original file was not uploaded.",
+    "errorReset": "Reset settings",
+    "helpIntro1": "<strong>Local-only subtitle workbench.</strong> Every file you open stays strictly in browser memory. Nothing is uploaded, logged, or saved to external servers.",
+    "helpIntro2": "Use <strong>Shift</strong> for global delay or <strong>two-point linear stretch</strong> to fix framerate drift (such as 23.976 ↔ 25 fps). Use <strong>Merge</strong> to stack a bilingual track by timestamp.",
+    "helpIntro3": "Use <strong>Clean</strong> to strip HTML/ASS tags, hearing-impaired sound cues like <code>[music]</code>, normalize full/half-width characters, or convert Simplified ↔ Traditional Chinese offline.",
+    "helpBeta": "<strong>Beta v001 note:</strong> Full workbench UI is currently available in English and Traditional Chinese; other interface languages safely fall back to English while keeping Help and navigation localized."
+  },
+  "zh-TW": {
+    "betaBadge": "Beta",
+    "privacyNote": "100% 本機處理・零上傳",
+    "dropTitle": "開啟 .srt 或 .vtt",
+    "dropHint": "拖曳字幕檔到此、從裝置選取，或在下方直接貼上文字。",
+    "pickFile": "選擇字幕檔",
+    "loadSample": "載入範例",
+    "pasteBtn": "貼上文字",
+    "pastePrimaryTitle": "貼上主字幕（.srt / .vtt）",
+    "pastePlaceholder": "1\n00:00:01,000 --> 00:00:04,000\n你好，歡迎使用字幕校準器。",
+    "applyPaste": "套用文字",
+    "cancel": "取消",
+    "tabShift": "時間軸",
+    "tabMerge": "雙語合併",
+    "tabClean": "清理",
+    "tabExport": "匯出",
+    "offsetLabel": "整體平移（毫秒 ms）",
+    "offsetHint": "正數延後字幕出現；負數讓字幕提前。",
+    "offsetReset": "歸零",
+    "stretchTitle": "幀率飄移／兩點線性拉伸",
+    "stretchEnable": "啟用線性拉伸",
+    "stretchPresets": "常見幀率換算",
+    "cueALabel": "基準點 A 原始 → 目標",
+    "cueBLabel": "基準點 B 原始 → 目標",
+    "pickCueA": "取首句",
+    "pickCueB": "取末句",
+    "stretchReadout": "倍率",
+    "mergeTitle": "雙語字幕合併",
+    "mergeDesc": "依時間戳重疊或中點距離，自動將第二軌對齊成上下行雙語字幕。",
+    "mergePick": "載入第二軌",
+    "mergeSample": "載入範例雙語",
+    "mergeClear": "移除第二軌",
+    "mergeTolerance": "對齊容許誤差（ms）",
+    "mergeSwap": "第二軌置於上方",
+    "mergeKeepUnmatched": "保留第二軌未對齊的句子",
+    "mergePasteLabel": "或貼上第二軌字幕",
+    "mergePasteApply": "套用第二軌",
+    "mergeEmpty": "尚未載入第二軌字幕。",
+    "cleanTags": "移除 HTML 與 ASS 標籤（<i>、{\\an8}）",
+    "cleanSdh": "移除聽障與音效標籤（[music]、(嘆氣)、♪）",
+    "cleanSpeakers": "移除講者前綴（NAME:）",
+    "cleanDropEmpty": "移除清理後變成空白的字幕列",
+    "zhConvertLabel": "繁簡中文轉換",
+    "zhNone": "不轉換",
+    "zhS2T": "簡體 → 繁體（台灣常用詞）",
+    "zhT2S": "繁體 → 簡體",
+    "widthLabel": "全形／半形正規化",
+    "widthNone": "不轉換",
+    "widthHalf": "全形 → 半形（英數符號）",
+    "widthFull": "半形 → 全形（中文標點）",
+    "cleanNote": "內建離線字典涵蓋常見字與台灣影音常用詞，無需連網即可轉換。",
+    "exportFormat": "匯出格式",
+    "txtTimestamps": "純文字逐字稿保留時間戳",
+    "exportHint": "一律以乾淨的 UTF-8（無 BOM）匯出，各播放器與剪輯軟體皆可直接讀取。",
+    "downloadBtn": "下載修正後檔案",
+    "copyBtn": "複製結果",
+    "undoBtn": "復原",
+    "resetEdits": "重設設定",
+    "clearAll": "清除檔案",
+    "previewTitle": "即時預覽",
+    "viewAll": "全部",
+    "viewChanged": "僅已變更",
+    "viewRaw": "純文字輸出",
+    "emptyPreview": "請開啟 .srt／.vtt 字幕檔、貼上文字，或點擊「載入範例」立即體驗。",
+    "noChanged": "目前尚無變更。請調整時間軸、雙語合併或清理選項。",
+    "statCues": "句數",
+    "statDuration": "總長度",
+    "statChanged": "已變更",
+    "statClamped": "已截零",
+    "statDropped": "已刪空列",
+    "statOverlap": "重疊",
+    "showAllRows": "顯示全部",
+    "copiedToast": "已複製到剪貼簿",
+    "copyFailed": "複製失敗，請切換至「純文字輸出」手動選取複製。",
+    "downloadedToast": "已下載檔案",
+    "sampleLoaded": "已載入範例字幕",
+    "samplePairLoaded": "已載入範例雙語字幕",
+    "fileLoaded": "已載入",
+    "noValidCues": "找不到有效的字幕時間軸，請確認是否為標準 SRT／VTT 格式。",
+    "encodingFallback": "偵測編碼為",
+    "resetDone": "已重設調整參數",
+    "clearedDone": "已清除目前字幕",
+    "undoDone": "已復原上一步操作",
+    "undoAction": "復原",
+    "errorBanner": "發生未預期錯誤，你的字幕檔未被上傳。",
+    "errorReset": "重設偏好設定",
+    "helpIntro1": "<strong>純本機字幕工作台。</strong>你開啟的每個字幕檔都只留在瀏覽器記憶體中，不會上傳、不記錄、也不寫入外部伺服器。",
+    "helpIntro2": "在<strong>「時間軸」</strong>調整整體平移，或啟用<strong>兩點線性拉伸</strong>修正幀率飄移（如 23.976 ↔ 25 fps）；在<strong>「雙語合併」</strong>依時間戳自動對齊上下行。",
+    "helpIntro3": "在<strong>「清理」</strong>一鍵移除 HTML／ASS 樣式標籤、<code>[music]</code> 等聽障提示，轉換全形／半形與離線繁簡轉換。",
+    "helpBeta": "<strong>Beta v001 說明：</strong>工作台操作介面目前提供完整繁體中文與英文，其他語系會安全回退至英文；說明、安裝與分享仍維持 18 語在地化。"
   }
 };
 
@@ -710,78 +2087,1649 @@ function detectLanguage(preferences, language) {
   return matchLanguage(primary) || 'en';
 }
 
-if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+if (typeof module !== 'undefined') module.exports = { messages, uiStrings, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Offline Simplified <-> Traditional Chinese conversion module (zero external dependencies).
+// Uses phrase rules first (to disambiguate chars like 发/后/干/里/面/台/只/钟/历/松/游/云/复),
+// followed by atomic 2-character pairs so entries can never silently shift out of alignment.
+(function (root) {
+  const S2T_PHRASES = [
+    ['文件夹', '資料夾'], ['分辨率', '解析度'], ['时间轴', '時間軸'], ['方便面', '泡麵'],
+    ['源代码', '原始碼'], ['操作系统', '作業系統'], ['数据库', '資料庫'], ['客户端', '用戶端'],
+    ['服务器', '伺服器'], ['浏览器', '瀏覽器'], ['快捷键', '快捷鍵'], ['打印机', '印表機'],
+    ['显示器', '顯示器'], ['笔记本', '筆記型電腦'], ['摄像机', '攝影機'], ['摄像头', '攝影機'],
+    ['录音机', '錄音機'], ['遥控器', '遙控器'], ['电视剧', '電視劇'], ['纪录片', '紀錄片'],
+    ['动画片', '動畫片'], ['电影院', '電影院'], ['演唱会', '演唱會'], ['音乐会', '音樂會'],
+    ['运动员', '運動員'], ['服务员', '服務生'], ['售货员', '店員'], ['出租车', '計程車'],
+    ['自行车', '腳踏車'], ['面包车', '廂型車'], ['西红柿', '番茄'], ['土豆', '馬鈴薯'],
+    ['酸奶', '優格'], ['地铁', '捷運'], ['公交', '公車'], ['部落格', '部落格'],
+    ['头发', '頭髮'], ['理发', '理髮'], ['白发', '白髮'], ['假发', '假髮'], ['长发', '長髮'], ['短发', '短髮'],
+    ['开发', '開發'], ['发现', '發現'], ['发生', '發生'], ['出发', '出發'], ['发作', '發作'],
+    ['发展', '發展'], ['发布', '發布'], ['发送', '發送'], ['发觉', '發覺'], ['发言', '發言'],
+    ['发烧', '發燒'], ['发炎', '發炎'], ['发明', '發明'], ['发出', '發出'], ['发挥', '發揮'],
+    ['发热', '發熱'], ['发起', '發起'], ['发射', '發射'], ['发抖', '發抖'], ['发愁', '發愁'],
+    ['发怒', '發怒'], ['发呆', '發呆'], ['发放', '發放'], ['发誓', '發誓'], ['发票', '發票'],
+    ['干净', '乾淨'], ['干燥', '乾燥'], ['干枯', '乾枯'], ['饼干', '餅乾'], ['干粮', '乾糧'],
+    ['干杯', '乾杯'], ['干脆', '乾脆'], ['干涸', '乾涸'], ['烘干', '烘乾'], ['风干', '風乾'],
+    ['干嘛', '幹嘛'], ['干吗', '幹嗎'], ['干活', '幹活'], ['干事', '幹事'], ['干部', '幹部'],
+    ['能干', '能幹'], ['实干', '實幹'], ['干什么', '幹什麼'], ['干掉', '幹掉'], ['干得好', '幹得好'],
+    ['后面', '後面'], ['后来', '後來'], ['然后', '然後'], ['最后', '最後'], ['以后', '以後'],
+    ['背后', '背後'], ['后悔', '後悔'], ['后果', '後果'], ['后退', '後退'], ['后宫', '後宮'],
+    ['后台', '後台'], ['后续', '後續'], ['后天', '後天'], ['后备', '後備'], ['售后', '售後'],
+    ['皇后', '皇后'], ['太后', '太后'], ['王后', '王后'], ['天后', '天后'],
+    ['里面', '裡面'], ['里头', '裡頭'], ['这里', '這裡'], ['那里', '那裡'], ['哪里', '哪裡'],
+    ['家里', '家裡'], ['心里', '心裡'], ['手里', '手裡'], ['眼里', '眼裡'], ['嘴里', '嘴裡'],
+    ['屋里', '屋裡'], ['店里', '店裡'], ['城里', '城裡'], ['夜里', '夜裡'], ['水里', '水裡'],
+    ['车里', '車裡'], ['包里', '包裡'], ['设备里', '設備裡'], ['设备', '設備'],
+    ['公里', '公里'], ['英里', '英里'], ['海里', '海里'], ['里程', '里程'], ['邻里', '鄰里'],
+    ['面条', '麵條'], ['面包', '麵包'], ['面粉', '麵粉'], ['泡面', '泡麵'], ['拉面', '拉麵'],
+    ['炒面', '炒麵'], ['拌面', '拌麵'], ['牛肉面', '牛肉麵'], ['意面', '義大利麵'],
+    ['轻松', '輕鬆'], ['放松', '放鬆'], ['松开', '鬆開'], ['松手', '鬆手'], ['松口', '鬆口'],
+    ['松动', '鬆動'], ['蓬松', '蓬鬆'], ['松弛', '鬆弛'], ['老板', '老闆'],
+    ['历史', '歷史'], ['经历', '經歷'], ['历程', '歷程'], ['历来', '歷來'], ['学历', '學歷'],
+    ['日历', '日曆'], ['农历', '農曆'], ['公历', '西曆'], ['阴历', '陰曆'], ['阳历', '陽曆'],
+    ['复制', '複製'], ['复杂', '複雜'], ['重复', '重複'], ['复合', '複合'], ['复印', '影印'],
+    ['复原', '復原'], ['恢复', '恢復'], ['复习', '複習'], ['复仇', '復仇'], ['复活', '復活'],
+    ['回复', '回覆'], ['报复', '報復'], ['答复', '答覆'], ['反复', '反覆'],
+    ['一只', '一隻'], ['两只', '兩隻'], ['几只', '幾隻'], ['那只', '那隻'], ['这只', '這隻'],
+    ['只剩', '只剩'], ['只要', '只要'], ['只有', '只有'], ['只是', '只是'], ['只能', '只能'],
+    ['时钟', '時鐘'], ['分钟', '分鐘'], ['秒钟', '秒鐘'], ['闹钟', '鬧鐘'], ['钟头', '鐘頭'],
+    ['钟爱', '鍾愛'], ['一见钟情', '一見鍾情'], ['合并', '合併'], ['一并', '一併'],
+    ['游戏', '遊戲'], ['游玩', '遊玩'], ['旅游', '旅遊'], ['导游', '導遊'], ['游乐园', '遊樂園'],
+    ['游泳', '游泳'], ['上游', '上游'], ['下游', '下游'],
+    ['乌云', '烏雲'], ['白云', '白雲'], ['云朵', '雲朵'], ['风云', '風雲'], ['云端', '雲端'],
+    ['云计算', '雲端運算'], ['软件', '軟體'], ['硬件', '硬體'], ['视频', '影片'], ['音频', '音訊'],
+    ['信息', '訊息'], ['默认', '預設'], ['屏幕', '螢幕'], ['网络', '網路'], ['数据', '資料'],
+    ['优化', '最佳化'], ['程序', '程式'], ['质量', '品質'], ['支持', '支援'], ['用户', '使用者'],
+    ['缓存', '快取'], ['链接', '連結'], ['打印', '列印'], ['硬盘', '硬碟'], ['内存', '記憶體'],
+    ['鼠标', '滑鼠'], ['光标', '游標'], ['文件', '檔案'], ['界面', '介面'], ['设置', '設定'],
+    ['反馈', '回饋'], ['登录', '登入'], ['注销', '登出'], ['点击', '點擊'], ['搜索', '搜尋'],
+    ['下载', '下載'], ['上传', '上傳'], ['粘贴', '貼上'], ['剪切', '剪下'], ['撤销', '復原'],
+    ['保存', '儲存'], ['加载', '載入'], ['刷新', '重新整理'], ['窗口', '視窗'], ['菜单', '選單'],
+    ['代码', '程式碼'], ['字节', '位元組'], ['帧率', '影格率'], ['高清', '高畫質'], ['蓝光', '藍光'],
+    ['剧集', '影集'], ['激活', '啟用'], ['账号', '帳號'], ['账户', '帳戶'], ['在线', '線上'],
+    ['离线', '離線'], ['兼容', '相容'], ['运行', '執行'], ['重启', '重新啟動'], ['崩溃', '當機'],
+    ['项目', '專案'], ['模块', '模組'], ['插件', '外掛'], ['脚本', '腳本'], ['配置', '設定'],
+    ['对象', '物件'], ['文本', '文字'], ['字符', '字元'], ['字符串', '字串'], ['数组', '陣列'],
+    ['函数', '函式'], ['变量', '變數'], ['接口', '介面'], ['芯片', '晶片'], ['信号', '訊號'],
+    ['博客', '部落格'], ['短信', '簡訊'], ['台风', '颱風'], ['台词', '台詞'], ['台湾', '台灣'],
+    ['柜台', '櫃檯'], ['吧台', '吧檯'], ['写字台', '書桌'], ['电视台', '電視台'],
+    ['什么', '什麼'], ['怎么', '怎麼'], ['那么', '那麼'], ['这么', '這麼'], ['多么', '多麼'],
+    ['要么', '要麼'], ['尽管', '儘管'], ['关系', '關係'], ['联系', '聯繫'], ['确实', '確實'],
+    ['的确', '的確'], ['对不起', '對不起'], ['没关系', '沒關係'], ['无所谓', '無所謂'],
+    ['随时', '隨時'], ['一键', '一鍵'], ['导出', '匯出'], ['导入', '匯入'], ['逐字稿', '逐字稿']
+  ];
+
+  const T2S_PHRASES = [
+    ['資料夾', '文件夹'], ['解析度', '分辨率'], ['時間軸', '时间轴'], ['原始碼', '源代码'],
+    ['作業系統', '操作系统'], ['資料庫', '数据库'], ['用戶端', '客户端'], ['伺服器', '服务器'],
+    ['瀏覽器', '浏览器'], ['印表機', '打印机'], ['筆記型電腦', '笔记本'], ['計程車', '出租车'],
+    ['腳踏車', '自行车'], ['馬鈴薯', '土豆'], ['高畫質', '高清'], ['影格率', '帧率'],
+    ['位元組', '字节'], ['程式碼', '代码'], ['記憶體', '内存'], ['軟體', '软件'], ['硬體', '硬件'],
+    ['影片', '视频'], ['音訊', '音频'], ['訊息', '信息'], ['預設', '默认'], ['螢幕', '屏幕'],
+    ['網路', '网络'], ['資料', '数据'], ['最佳化', '优化'], ['程式', '程序'], ['品質', '质量'],
+    ['支援', '支持'], ['使用者', '用户'], ['快取', '缓存'], ['連結', '链接'], ['列印', '打印'],
+    ['硬碟', '硬盘'], ['滑鼠', '鼠标'], ['游標', '光标'], ['檔案', '文件'], ['介面', '界面'],
+    ['設定', '设置'], ['回饋', '反馈'], ['登入', '登录'], ['登出', '注销'], ['點擊', '点击'],
+    ['搜尋', '搜索'], ['貼上', '粘贴'], ['剪下', '剪切'], ['復原', '恢复'], ['儲存', '保存'],
+    ['載入', '加载'], ['重新整理', '刷新'], ['視窗', '窗口'], ['選單', '菜单'], ['藍光', '蓝光'],
+    ['影集', '剧集'], ['帳號', '账号'], ['帳戶', '账户'], ['線上', '在线'], ['離線', '离线'],
+    ['相容', '兼容'], ['執行', '运行'], ['重新啟動', '重启'], ['當機', '崩溃'], ['專案', '项目'],
+    ['模組', '模块'], ['外掛', '插件'], ['腳本', '脚本'], ['物件', '对象'], ['字元', '字符'],
+    ['字串', '字符串'], ['陣列', '数组'], ['函式', '函数'], ['變數', '变量'], ['晶片', '芯片'],
+    ['訊號', '信号'], ['部落格', '博客'], ['簡訊', '短信'], ['回覆', '回复'], ['答覆', '答复'],
+    ['反覆', '反复'], ['影印', '复印'], ['泡麵', '方便面'], ['優格', '酸奶'], ['台灣', '台湾'],
+    ['臺灣', '台湾'], ['啟用', '激活'], ['捷運', '地铁'], ['匯出', '导出'], ['匯入', '导入'],
+    ['設備', '设备'], ['合併', '合并']
+  ];
+
+  // Atomic space-separated S->T pairs (each token is strictly 2 chars: simplified + traditional).
+  // Verified unambiguous single-character pairs; ambiguous chars stay in phrase rules above.
+  const S2T_PAIRS_RAW =
+    '万萬 与與 丑醜 专專 业業 丛叢 东東 丝絲 丢丟 两兩 严嚴 丧喪 个個 丰豐 临臨 为為 丽麗 举舉 义義 乌烏 乐樂 乔喬 习習 乡鄉 书書 买買 乱亂 争爭 于於 亏虧 亚亞 产產 亲親 亵褻 亿億 仅僅 从從 仑侖 仓倉 仪儀 们們 价價 众眾 优優 伙夥 会會 伞傘 伟偉 传傳 伤傷 伦倫 伪偽 伫佇 体體 佣傭 侠俠 侣侶 侥僥 侦偵 侧側 侨僑 侪儕 侬儂 侮侮 侯侯 侵侵 便便 促促 俄俄 俊俊 俏俏 俐俐 俑俑 俗俗 俘俘 保保 信信 俩倆 修修 俯俯 俱俱 俺俺 倍倍 倒倒 倔倔 倘倘 候候 倚倚 借借 倡倡 倦倦 倩倩 倪倪 债債 值值 倾傾 假假 偌偌 偎偎 偏偏 做做 停停 健健 偶偶 偷偷 偿償 杰傑 傀傀 傅傅 傍傍 储儲 催催 傲傲 傻傻 像像 僚僚 僧僧 僵僵 儒儒 儿兒 允允 元元 兄兄 充充 兆兆 先先 光光 克克 免免 兑兌 党黨 兰蘭 关關 兴興 养養 兽獸 冈岡 册冊 写寫 军軍 农農 冢塚 冤冤 冬冬 冰冰 冲沖 决決 况況 冷冷 净淨 准準 凉涼 凌凌 减減 凑湊 凝凝 几幾 凭憑 凯凱 击擊 函函 凿鑿 划劃 刘劉 则則 刚剛 创創 初初 删刪 判判 利利 别別 刮刮 到到 制制 刷刷 券券 刺刺 刻刻 剂劑 剃剃 削削 前前 剑劍 剔剔 剖剖 剥剝 剧劇 剩剩 剪剪 副副 割割 劝勸 办辦 务務 劣劣 动動 助助 努努 劫劫 励勵 劲勁 劳勞 势勢 勤勤 匀勻 化化 医醫 华華 协協 单單 卖賣 卫衛 厅廳 厂廠 压壓 厌厭 厕廁 厢廂 厦廈 厨廚 参參 双雙 变變 叙敘 叠疊 叹嘆 叽嘰 叮叮 叼叼 吓嚇 吕呂 吗嗎 启啟 呐吶 员員 呜嗚 咏詠 响響 哑啞 啸嘯 唤喚 啰囉 啊啊 喷噴 团團 园園 困困 围圍 图圖 固固 国國 圆圓 圣聖 场場 坏壞 块塊 坚堅 坝壩 坞塢 坟墳 坠墜 坡坡 坦坦 坪坪 垫墊 垒壘 垦墾 垢垢 埋埋 城城 域域 培培 基基 堂堂 堆堆 堕墮 堡堡 堤堤 堪堪 塔塔 填填 境境 墙牆 增增 墩墩 壁壁 壤壤 壮壯 声聲 处處 备備 头頭 夸誇 夹夾 夺奪 奋奮 奖獎 奥奧 妇婦 妈媽 妖妖 妥妥 妨妨 妹妹 妻妻 姆姆 姐姐 姑姑 姓姓 委委 姿姿 威威 娃娃 娅婭 娜娜 娴嫻 婚婚 婆婆 婴嬰 婶嬸 媒媒 嫁嫁 嫌嫌 嫩嫩 孙孫 学學 孩孩 实實 宠寵 审審 宽寬 宾賓 密密 寻尋 导導 寿壽 封封 射射 将將 尊尊 尔爾 尘塵 尝嘗 尤尤 就就 尺尺 尽盡 尾尾 局局 层層 屈屈 届屆 屋屋 屏屏 展展 属屬 岁歲 岂豈 岗崗 岛島 岭嶺 岳嶽 岸岸 峰峰 峡峽 帅帥 师師 希希 帐帳 帕帕 帖帖 帘簾 帝帝 带帶 帧幀 帮幫 广廣 庄莊 庆慶 库庫 应應 底底 店店 庙廟 废廢 庭庭 延延 建建 开開 异異 弃棄 张張 弥彌 弯彎 强強 弹彈 归歸 当當 录錄 彩彩 彻徹 彼彼 往往 征徵 径徑 待待 很很 律律 徐徐 徒徒 得得 御御 循循 微微 德德 忆憶 忌忌 忍忍 志志 忘忘 忙忙 忠忠 忧憂 快快 念念 忽忽 怀懷 态態 怎怎 怒怒 怕怕 怜憐 思思 急急 总總 恋戀 恒恆 恢恢 恤恤 恨恨 恩恩 恭恭 息息 悦悅 悔悔 悟悟 悉悉 悄悄 悬懸 悲悲 情情 惊驚 惠惠 惩懲 惧懼 惨慘 惮憚 惯慣 想想 惹惹 感感 愿願 慈慈 慌慌 慎慎 慢慢 慧慧 慨慨 慰慰 慷慷 懂懂 戏戲 战戰 截截 户戶 执執 扩擴 扫掃 扬揚 扭扭 扮扮 扯扯 扰擾 扶扶 批批 找找 承承 技技 抓抓 投投 抗抗 抛拋 抢搶 护護 报報 担擔 拆拆 拉拉 拌拌 拍拍 拐拐 拒拒 拔拔 拖拖 招招 拟擬 拥擁 拦攔 拨撥 择擇 括括 拭拭 拳拳 拿拿 持持 挂掛 指指 按按 挑挑 挖挖 挡擋 挣掙 挤擠 挥揮 挪挪 振振 挽挽 捆捆 捉捉 捕捕 损損 换換 捣搗 捧捧 据據 捷捷 排排 掉掉 掌掌 掏掏 掐掐 探探 接接 控控 推推 掩掩 措措 掷擲 揉揉 描描 提提 插插 握握 援援 搀攙 搁擱 搂摟 搅攪 搏搏 搬搬 摇搖 搜搜 搞搞 摆擺 摊攤 摸摸 撑撐 撒撒 撞撞 撤撤 播播 撮撮 撰撰 撕撕 操操 擦擦 攀攀 改改 攻攻 放放 政政 故故 效效 敌敵 敏敏 救救 教教 散散 敦敦 敬敬 数數 敲敲 整整 敷敷 斗鬥 斩斬 断斷 斯斯 新新 施施 旁旁 旅旅 旋旋 族族 旗旗 无無 既既 旧舊 早早 时時 旷曠 旺旺 昂昂 昆昆 昌昌 明明 昏昏 易易 星星 映映 春春 昨昨 是是 显顯 晃晃 晋晉 晒曬 晓曉 晚晚 晨晨 普普 景景 晴晴 智智 暂暫 暗暗 暮暮 暴暴 替替 曾曾 朗朗 术術 朴樸 机機 杀殺 杂雜 权權 杆桿 材材 村村 杖杖 杜杜 束束 条條 来來 杨楊 极極 构構 析析 枕枕 林林 果果 枝枝 枪槍 枯枯 架架 柄柄 柏柏 某某 染染 柔柔 柜櫃 查查 柱柱 柳柳 柴柴 标標 栈棧 栋棟 栏欄 树樹 校校 样樣 核核 根根 格格 框框 案案 桌桌 档檔 桥橋 桦樺 桩樁 梦夢 梨梨 梯梯 械械 梳梳 检檢 棉棉 棋棋 棍棍 棒棒 棚棚 森森 棱稜 椅椅 植植 椰椰 椒椒 楼樓 概概 槽槽 模模 横橫 橙橙 橱櫥 樱櫻 橘橘 欠欠 次次 欣欣 欲欲 欢歡 歌歌 止止 正正 此此 步步 武武 歧歧 死死 残殘 段段 毁毀 毒毒 民民 气氣 氢氫 氧氧 汉漢 汗汗 污污 江江 池池 汤湯 汪汪 汽汽 沃沃 沉沉 沈沈 沙沙 沟溝 沥瀝 沧滄 河河 沸沸 油油 治治 沿沿 泉泉 泊泊 法法 泛泛 泡泡 波波 泣泣 泥泥 注注 泪淚 泳泳 泻瀉 泼潑 泽澤 洁潔 洋洋 洒灑 洗洗 洛洛 洞洞 津津 洲洲 活活 派派 流流 浅淺 浆漿 浇澆 测測 济濟 浑渾 浓濃 浙浙 浪浪 浮浮 浴浴 海海 浸浸 涂塗 消消 涉涉 涌湧 液液 涵涵 淋淋 淡淡 深深 混混 淹淹 添添 清清 渊淵 渐漸 渔漁 渗滲 渡渡 渣渣 温溫 港港 渴渴 渺渺 湿濕 溃潰 源源 溜溜 溪溪 滑滑 滚滾 滞滯 满满 漂漂 漆漆 漏漏 演演 漫漫 漱漱 潜潛 潮潮 澄澄 激激 灌灌 灭滅 灯燈 灵靈 灾災 灿燦 炉爐 炒炒 炎炎 炮炮 炸炸 点點 炼煉 炽熾 烂爛 烈烈 烘烘 烤烤 烦煩 烧燒 热熱 焦焦 焰焰 然然 煎煎 煤煤 照照 煮煮 熊熊 熟熟 燃燃 燕燕 燥燥 爆爆 爱愛 爷爺 牵牽 牺犧 犯犯 状狀 犹猶 狂狂 狐狐 狗狗 狠狠 独獨 狭狹 狮獅 狼狼 猪豬 猫貓 献獻 猴猴 玛瑪 玩玩 玫玫 环環 现現 珍珍 玻玻 珠珠 班班 球球 理理 琐瑣 琴琴 璃璃 电電 男男 画畫 畅暢 留留 畜畜 略略 番番 疆疆 疑疑 疗療 疯瘋 疼疼 病病 痕痕 痛痛 痴癡 瘦瘦 瘫癱 登登 皱皺 盆盆 盈盈 益益 监監 盒盒 盖蓋 盘盤 盛盛 盟盟 睁睜 瞒瞞 瞎瞎 瞬瞬 瞧瞧 码碼 砂砂 砍砍 研研 砖磚 破破 砸砸 硬硬 确確 碑碑 磁磁 磨磨 礼禮 社社 祈祈 祝祝 神神 票票 祸禍 禁禁 福福 离離 种種 秒秒 秘秘 租租 秤秤 秦秦 秧秧 移移 稀稀 程程 税稅 稳穩 稻稻 稿稿 究究 穷窮 空空 穿穿 突突 窗窗 窝窩 立立 竖豎 站站 竞競 章章 童童 竭竭 端端 笔筆 笛笛 符符 笨笨 第第 筋筋 答答 策策 签簽 简簡 算算 管管 箱箱 节節 范範 荒荒 荡蕩 荣榮 药藥 荷荷 莱萊 莲蓮 营營 落落 著著 葛葛 葡葡 葱蔥 葬葬 蓝藍 蔡蔡 薄薄 薪薪 藏藏 虚虛 虫蟲 虾蝦 虹虹 蚊蚊 蛇蛇 蛋蛋 蛙蛙 蜘蜘 蜜蜜 融融 补補 装裝 裤褲 观觀 见見 规規 视視 览覽 觉覺 触觸 誉譽 警警 计計 订訂 认認 讨討 让讓 训訓 议議 讯訊 记記 讲講 许許 论論 设設 访訪 证證 评評 识識 诉訴 词詞 译譯 试試 诗詩 话話 该該 详詳 语語 误誤 说說 请請 诸諸 读讀 课課 谁誰 调調 谅諒 谈談 谊誼 谋謀 谓謂 谜謎 谢謝 谨謹 谣謠 谱譜 贞貞 负負 贡貢 财財 责責 贤賢 败敗 货貨 质質 贩販 贪貪 贫貧 购購 贯貫 贴貼 贵貴 贷貸 贸貿 费費 贺賀 贼賊 贾賈 资資 赋賦 赌賭 赏賞 赔賠 赖賴 赚賺 赛賽 赞讚 赠贈 赢贏 赫赫 赵趙 赶趕 起起 趁趁 超超 越越 趋趨 跃躍 跑跑 距距 跟跟 跨跨 路路 跳跳 踏踏 踢踢 踩踩 车車 轨軌 转轉 轮輪 软軟 轻輕 载載 轿轎 较較 辅輔 辆輛 辈輩 辉輝 辑輯 输輸 辞辭 辣辣 辨辨 辩辯 边邊 达達 迁遷 过過 迈邁 迎迎 运運 近近 返返 还還 这這 进進 远遠 违違 连連 迟遲 迫迫 述述 迷迷 追追 退退 送送 适適 逃逃 逆逆 选選 透透 逐逐 递遞 途途 通通 逛逛 逝逝 速速 造造 逢逢 逮逮 逸逸 逼逼 遇遇 遍遍 道道 遗遺 避避 邀邀 邦邦 邪邪 邮郵 邻鄰 郁鬱 郎郎 郑鄭 部部 都都 配配 酒酒 酷酷 酸酸 酿釀 释釋 野野 量量 鉴鑑 针針 钓釣 钢鋼 钦欽 钥鑰 钩鉤 钱錢 铁鐵 铃鈴 铅鉛 铜銅 银銀 链鏈 锁鎖 锋鋒 错錯 锡錫 锦錦 键鍵 锯鋸 镇鎮 镜鏡 长長 门門 闪閃 闭閉 问問 闯闖 闲閒 间間 闷悶 闹鬧 闻聞 阁閣 阅閱 阀閥 阐闡 队隊 阳陽 阴陰 阵陣 阶階 阻阻 阿阿 附附 际際 陆陸 陈陳 降降 限限 院院 除除 险險 陪陪 陵陵 陶陶 陷陷 随隨 隐隱 隔隔 障障 难難 雀雀 雁雁 雄雄 雅雅 集集 雇雇 雌雌 雾霧 静靜 韵韻 页頁 顶頂 项項 顺順 须須 顽頑 顾顧 顿頓 预預 领領 颇頗 颈頸 颗顆 题題 颜顏 额額 风風 飘飄 飞飛 食食 饭飯 饮飲 饰飾 饱飽 饼餅 饿餓 馆館 马馬 驱驅 驳駁 驴驢 驶駛 驼駝 驾駕 骂罵 骄驕 骑騎 骗騙 骤驟 骚騷 鱼魚 鲁魯 鲜鮮 鸟鳥 鸡雞 鸣鳴 鸭鴨 鹅鵝 黄黃 黎黎 黑黑 默默 齐齊 齿齒 龄齡 龙龍 龟龜 ' +
+    '纯純 约約 级級 纪紀 纲綱 纳納 纵縱 纷紛 纸紙 线線 组組 细細 织織 终終 经經 结結 绕繞 绘繪 给給 绝絕 统統 继繼 绩績 绪緒 续續 维維 综綜 绿綠 缓緩 编編 缘緣 网網 罢罷 罚罰 职職 联聯 聪聰 肃肅 肠腸 肤膚 肾腎 肿腫 胜勝 脑腦 脚腳 脱脫 脸臉 腾騰 舰艦 舱艙 艰艱 艺藝 苏蘇 劳勞 备備 设設 零零';
+
+  const S2T = new Map();
+  const T2S = new Map();
+  for (const token of S2T_PAIRS_RAW.trim().split(/\s+/)) {
+    if (token.length !== 2) continue;
+    const s = token[0];
+    const t = token[1];
+    if (s === t) continue;
+    if (!S2T.has(s)) S2T.set(s, t);
+    if (!T2S.has(t)) T2S.set(t, s);
+  }
+
+  // Deterministic T->S overrides for characters intentionally left out of S->T.
+  const T2S_EXTRA = [
+    ['裡', '里'], ['裏', '里'], ['髮', '发'], ['發', '发'], ['麵', '面'], ['臺', '台'],
+    ['檯', '台'], ['隻', '只'], ['鐘', '钟'], ['鍾', '钟'], ['歷', '历'], ['曆', '历'],
+    ['鬆', '松'], ['遊', '游'], ['雲', '云'], ['復', '复'], ['複', '复'], ['乾', '干'],
+    ['幹', '干'], ['後', '后'], ['髒', '脏'], ['係', '系'], ['繫', '系'], ['獲', '获'],
+    ['穫', '获'], ['穀', '谷'], ['併', '并'], ['並', '并'], ['餘', '余'], ['藉', '借'],
+    ['夠', '够'], ['於', '于'], ['麽', '么'], ['麼', '么'], ['臺灣', '台湾'], ['與', '与'],
+    ['為', '为'], ['彙', '汇'], ['匯', '汇'], ['覆', '复'], ['掛', '挂'], ['妳', '你']
+  ];
+  for (const [t, s] of T2S_EXTRA) {
+    if (t.length === 1 && s.length === 1 && !T2S.has(t)) T2S.set(t, s);
+  }
+
+  const S2T_SORTED = S2T_PHRASES.slice().sort((a, b) => b[0].length - a[0].length);
+  const T2S_SORTED = T2S_PHRASES.slice().sort((a, b) => b[0].length - a[0].length);
+
+  function applyConversion(text, sortedPhrases, charMap) {
+    if (!text) return '';
+    const out = [];
+    let i = 0;
+    while (i < text.length) {
+      let matched = false;
+      for (let p = 0; p < sortedPhrases.length; p++) {
+        const from = sortedPhrases[p][0];
+        if (text.startsWith(from, i)) {
+          out.push(sortedPhrases[p][1]);
+          i += from.length;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        const ch = text[i];
+        out.push(charMap.get(ch) || ch);
+        i++;
+      }
+    }
+    return out.join('');
+  }
+
+  function toTraditional(text) {
+    return applyConversion(String(text ?? ''), S2T_SORTED, S2T);
+  }
+
+  function toSimplified(text) {
+    return applyConversion(String(text ?? ''), T2S_SORTED, T2S);
+  }
+
+  const api = { toTraditional, toSimplified, _maps: { s2tSize: S2T.size, t2sSize: T2S.size } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ZhConv = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+'use strict';
+
+// Pure subtitle parsing, shifting, linear stretching, bilingual merging, cleanup and export engine.
+// Zero network calls, zero DOM dependencies; works in browsers and Node tests.
+(function (root) {
+  const ZhConv = typeof module !== 'undefined' && module.exports
+    ? require('./zh-conv.js')
+    : root.ZhConv;
+
+  const HTML_ENTITIES = {
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#39;': "'",
+    '&apos;': "'",
+    '&nbsp;': ' '
+  };
+
+  const FPS_PRESETS = Object.freeze([
+    { id: '23976-25', label: '23.976 → 25', ratio: 23.976 / 25 },
+    { id: '25-23976', label: '25 → 23.976', ratio: 25 / 23.976 },
+    { id: '23976-24', label: '23.976 → 24', ratio: 23.976 / 24 },
+    { id: '24-23976', label: '24 → 23.976', ratio: 24 / 23.976 },
+    { id: '24-25', label: '24 → 25', ratio: 24 / 25 },
+    { id: '25-24', label: '25 → 24', ratio: 25 / 24 }
+  ]);
+
+  function normalizeNewlines(text) {
+    return String(text ?? '')
+      .replace(/^\uFEFF/, '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n');
+  }
+
+  function parseTimestamp(raw) {
+    const clean = String(raw ?? '').trim();
+    // Accepts HH:MM:SS,mmm / HH:MM:SS.mmm / MM:SS.mmm / H:MM:SS,mmm
+    let m = /^(\d{1,3}):([0-5]?\d):([0-5]?\d)[,.](\d{1,3})$/.exec(clean);
+    if (m) {
+      const ms = Number(m[4].padEnd(3, '0'));
+      return ((Number(m[1]) * 3600) + (Number(m[2]) * 60) + Number(m[3])) * 1000 + ms;
+    }
+    m = /^([0-5]?\d):([0-5]?\d)[,.](\d{1,3})$/.exec(clean);
+    if (m) {
+      const ms = Number(m[3].padEnd(3, '0'));
+      return (Number(m[1]) * 60 + Number(m[2])) * 1000 + ms;
+    }
+    return null;
+  }
+
+  function formatTimestamp(ms, format = 'srt') {
+    const clamped = Math.max(0, Math.round(Number.isFinite(ms) ? ms : 0));
+    const hours = Math.floor(clamped / 3600000);
+    const minutes = Math.floor((clamped % 3600000) / 60000);
+    const seconds = Math.floor((clamped % 60000) / 1000);
+    const millis = clamped % 1000;
+    const sep = format === 'vtt' ? '.' : ',';
+    return (
+      String(hours).padStart(2, '0') + ':' +
+      String(minutes).padStart(2, '0') + ':' +
+      String(seconds).padStart(2, '0') + sep +
+      String(millis).padStart(3, '0')
+    );
+  }
+
+  function detectFormat(text) {
+    const norm = normalizeNewlines(text).trimStart();
+    if (/^WEBVTT(?:\s|$)/i.test(norm)) return 'vtt';
+    if (/\d{1,3}:\d{2}:\d{2}\.\d{3}\s*-->/.test(norm) && !/\d{1,3}:\d{2}:\d{2},\d{3}\s*-->/.test(norm)) {
+      return 'vtt';
+    }
+    return 'srt';
+  }
+
+  function parseSubtitles(rawText) {
+    const norm = normalizeNewlines(rawText);
+    const format = detectFormat(norm);
+    const cues = [];
+    if (!norm.trim()) return { format, cues, skippedBlocks: 0 };
+
+    const blocks = norm.split(/\n{2,}/);
+    let skippedBlocks = 0;
+
+    for (const rawBlock of blocks) {
+      const lines = rawBlock.split('\n');
+      while (lines.length && !lines[0].trim()) lines.shift();
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      if (!lines.length) continue;
+
+      // Skip WebVTT headers, NOTE comments, STYLE and REGION blocks.
+      const first = lines[0].trim();
+      if (/^WEBVTT(?:\s|$)/i.test(first) || /^NOTE(?:\s|$)/i.test(first) ||
+          /^STYLE(?:\s|$)/i.test(first) || /^REGION(?:\s|$)/i.test(first)) {
+        continue;
+      }
+
+      // Locate the timing line (either line 0 or line 1 after cue index/id).
+      let timingIdx = -1;
+      for (let i = 0; i < Math.min(lines.length, 3); i++) {
+        if (lines[i].includes('-->')) {
+          timingIdx = i;
+          break;
+        }
+      }
+      if (timingIdx === -1) {
+        skippedBlocks++;
+        continue;
+      }
+
+      const timingParts = lines[timingIdx].split('-->');
+      if (timingParts.length < 2) {
+        skippedBlocks++;
+        continue;
+      }
+      const start = parseTimestamp(timingParts[0]);
+      const rightTokens = timingParts[1].trim().split(/\s+/);
+      const end = parseTimestamp(rightTokens[0]);
+      if (start === null || end === null) {
+        skippedBlocks++;
+        continue;
+      }
+
+      const cueSettings = rightTokens.slice(1).join(' ');
+      const text = lines.slice(timingIdx + 1).join('\n');
+      cues.push({
+        index: cues.length + 1,
+        origIndex: cues.length + 1,
+        start,
+        end: Math.max(start, end),
+        text,
+        settings: cueSettings
+      });
+    }
+
+    return { format, cues, skippedBlocks };
+  }
+
+  function decodeBytes(bytes) {
+    const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    // Check UTF-16 BOMs first
+    if (arr.length >= 2 && arr[0] === 0xFF && arr[1] === 0xFE) {
+      return { text: new TextDecoder('utf-16le').decode(arr), encoding: 'utf-16le' };
+    }
+    if (arr.length >= 2 && arr[0] === 0xFE && arr[1] === 0xFF) {
+      return { text: new TextDecoder('utf-16be').decode(arr), encoding: 'utf-16be' };
+    }
+    if (arr.length >= 3 && arr[0] === 0xEF && arr[1] === 0xBB && arr[2] === 0xBF) {
+      return { text: new TextDecoder('utf-8').decode(arr), encoding: 'utf-8-bom' };
+    }
+    // Try strict UTF-8
+    try {
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(arr);
+      return { text, encoding: 'utf-8' };
+    } catch {
+      // Fallback decoders common for legacy subtitle files
+      const candidates = ['big5', 'gbk', 'shift_jis', 'windows-1252'];
+      let best = null;
+      for (const enc of candidates) {
+        try {
+          const text = new TextDecoder(enc, { fatal: true }).decode(arr);
+          const cjkMatches = (text.match(/[\u4e00-\u9fff\u3040-\u30ff]/g) || []).length;
+          const weirdMatches = (text.match(/\uFFFD/g) || []).length;
+          const score = cjkMatches * 3 - weirdMatches * 10;
+          if (!best || score > best.score) best = { text, encoding: enc, score };
+        } catch {
+          // Decoder unsupported or byte sequence invalid for this encoding.
+        }
+      }
+      if (best) return { text: best.text, encoding: best.encoding };
+      return { text: new TextDecoder('utf-8').decode(arr), encoding: 'utf-8-lossy' };
+    }
+  }
+
+  function decodeHtmlEntities(str) {
+    return str
+      .replace(/&(?:amp|lt|gt|quot|#39|apos|nbsp);/gi, m => HTML_ENTITIES[m.toLowerCase()] || m)
+      .replace(/&#(\d+);/g, (_, num) => {
+        const code = Number(num);
+        return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : _;
+      })
+      .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+        const code = parseInt(hex, 16);
+        return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : _;
+      });
+  }
+
+  function fullToHalf(text) {
+    // Convert fullwidth ASCII (0xFF01..0xFF5E) and ideographic space (0x3000) to halfwidth.
+    return text
+      .replace(/\u3000/g, ' ')
+      .replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+  }
+
+  function halfToFull(text) {
+    // Normalize common halfwidth ASCII punctuation adjacent to CJK or standalone punct into fullwidth.
+    return text
+      .replace(/([\u4e00-\u9fff\u3000-\u303f]),/g, '$1，')
+      .replace(/([\u4e00-\u9fff\u3000-\u303f])\./g, '$1。')
+      .replace(/([\u4e00-\u9fff\u3000-\u303f])\?/g, '$1？')
+      .replace(/([\u4e00-\u9fff\u3000-\u303f])!/g, '$1！')
+      .replace(/([\u4e00-\u9fff\u3000-\u303f]):/g, '$1：')
+      .replace(/([\u4e00-\u9fff\u3000-\u303f]);/g, '$1；')
+      .replace(/\(([^()]*[\u4e00-\u9fff][^()]*)\)/g, '（$1）');
+  }
+
+  function cleanCueText(text, opts = {}) {
+    let out = normalizeNewlines(text);
+
+    if (opts.stripTags) {
+      // Remove ASS/SSA override blocks like {\an8} and HTML/VTT tags like <i>, <font ...>, <c.color>
+      out = out.replace(/\{\\[^}]*\}/g, '');
+      out = out.replace(/<\/?[a-zA-Z][^>]*>/g, '');
+      out = decodeHtmlEntities(out);
+    }
+
+    if (opts.stripSdh) {
+      // Remove musical note cues and bracketed/parenthesized sound cues like [music], (applause), [嘆氣], （笑聲）
+      out = out.replace(/[♪♫♬]+[^♪♫♬\n]*[♪♫♬]+/g, '');
+      out = out.replace(/[♪♫♬]+/g, '');
+      out = out.replace(/\[[^\]]*\]/g, '');
+      out = out.replace(/\((?:[^()]{1,40})\)/g, match => {
+        // Keep short purely numeric/time annotations only if desired? SDH cues are almost always sound descriptions.
+        return match.length <= 40 ? '' : match;
+      });
+      out = out.replace(/（[^）]{1,40}）/g, '');
+      out = out.replace(/【[^】]{1,40}】/g, '');
+    }
+
+    if (opts.stripSpeakers) {
+      out = out
+        .split('\n')
+        .map(line => line.replace(/^\s*(?:[-–—]\s*)?(?:[A-Z][A-Z0-9 .]{1,20}|[\u4e00-\u9fff]{1,6})\s*[:：]\s+/, ''))
+        .join('\n');
+    }
+
+    if (opts.widthMode === 'half') out = fullToHalf(out);
+    else if (opts.widthMode === 'full') out = halfToFull(out);
+
+    if (opts.zhMode === 's2t' && ZhConv) out = ZhConv.toTraditional(out);
+    else if (opts.zhMode === 't2s' && ZhConv) out = ZhConv.toSimplified(out);
+
+    if (opts.trimSpaces !== false) {
+      out = out
+        .split('\n')
+        .map(line => line.replace(/[ \t]+/g, ' ').trim())
+        .filter(line => line.length > 0)
+        .join('\n');
+    }
+
+    return out;
+  }
+
+  function computeTimingTransform(opts = {}) {
+    const offsetMs = Number.isFinite(Number(opts.offsetMs)) ? Number(opts.offsetMs) : 0;
+    const stretch = opts.stretch;
+    if (stretch && stretch.enabled) {
+      const aOrig = Number(stretch.aOrig);
+      const aTarget = Number(stretch.aTarget);
+      const bOrig = Number(stretch.bOrig);
+      const bTarget = Number(stretch.bTarget);
+      if ([aOrig, aTarget, bOrig, bTarget].every(Number.isFinite) && bOrig !== aOrig && bTarget !== aTarget) {
+        const scale = (bTarget - aTarget) / (bOrig - aOrig);
+        return {
+          mode: 'two-point',
+          scale,
+          offsetMs,
+          map(t) {
+            return aTarget + (t - aOrig) * scale + offsetMs;
+          }
+        };
+      }
+      if (Number.isFinite(Number(stretch.scale)) && Number(stretch.scale) > 0) {
+        const scale = Number(stretch.scale);
+        return {
+          mode: 'ratio',
+          scale,
+          offsetMs,
+          map(t) {
+            return t * scale + offsetMs;
+          }
+        };
+      }
+    }
+    return {
+      mode: 'shift',
+      scale: 1,
+      offsetMs,
+      map(t) {
+        return t + offsetMs;
+      }
+    };
+  }
+
+  function mergeBilingualCues(primaryCues, secondaryCues, opts = {}) {
+    const toleranceMs = Number.isFinite(Number(opts.toleranceMs)) ? Math.max(0, Number(opts.toleranceMs)) : 1200;
+    const swapOrder = Boolean(opts.swapOrder);
+    const keepUnmatched = opts.keepUnmatched !== false;
+
+    const usedSec = new Set();
+    const merged = [];
+    let matchedCount = 0;
+
+    for (const p of primaryCues) {
+      const pMid = (p.start + p.end) / 2;
+      const matchedTexts = [];
+
+      for (let j = 0; j < secondaryCues.length; j++) {
+        if (usedSec.has(j)) continue;
+        const s = secondaryCues[j];
+        const overlap = Math.min(p.end, s.end) - Math.max(p.start, s.start);
+        const sMid = (s.start + s.end) / 2;
+        const dist = Math.abs(pMid - sMid);
+        if (overlap > 0 || dist <= toleranceMs) {
+          usedSec.add(j);
+          matchedTexts.push(s.text);
+        }
+      }
+
+      if (matchedTexts.length) {
+        matchedCount++;
+        const secCombined = matchedTexts.join('\n');
+        const combined = swapOrder ? (secCombined + '\n' + p.text) : (p.text + '\n' + secCombined);
+        merged.push({ ...p, text: combined, merged: true });
+      } else {
+        merged.push({ ...p, merged: false });
+      }
+    }
+
+    let unmatchedSecCount = 0;
+    if (keepUnmatched) {
+      for (let j = 0; j < secondaryCues.length; j++) {
+        if (usedSec.has(j)) continue;
+        unmatchedSecCount++;
+        const s = secondaryCues[j];
+        merged.push({ ...s, merged: false, secondaryOnly: true });
+      }
+      merged.sort((a, b) => a.start - b.start || a.end - b.end);
+    } else {
+      unmatchedSecCount = secondaryCues.length - usedSec.size;
+    }
+
+    return {
+      cues: merged.map((c, i) => ({ ...c, index: i + 1 })),
+      stats: {
+        matchedCount,
+        unmatchedPrimaryCount: primaryCues.length - matchedCount,
+        unmatchedSecondaryCount: unmatchedSecCount
+      }
+    };
+  }
+
+  function processSubtitles(primaryCues, secondaryCues, options = {}) {
+    const transform = computeTimingTransform(options);
+    const cleanOpts = {
+      stripSdh: Boolean(options.stripSdh),
+      stripTags: Boolean(options.stripTags),
+      stripSpeakers: Boolean(options.stripSpeakers),
+      widthMode: options.widthMode || 'none',
+      zhMode: options.zhMode || 'none',
+      trimSpaces: options.trimSpaces !== false
+    };
+    const dropEmpty = options.dropEmpty !== false;
+
+    let baseCues = primaryCues.map(c => ({ ...c }));
+    let mergeStats = null;
+
+    if (Array.isArray(secondaryCues) && secondaryCues.length > 0 && options.mergeEnabled !== false) {
+      const m = mergeBilingualCues(baseCues, secondaryCues, {
+        toleranceMs: options.toleranceMs,
+        swapOrder: options.swapOrder,
+        keepUnmatched: options.keepUnmatched
+      });
+      baseCues = m.cues;
+      mergeStats = m.stats;
+    }
+
+    let clampedCount = 0;
+    let droppedEmptyCount = 0;
+    let textChangedCount = 0;
+    let timeChangedCount = 0;
+    const processed = [];
+
+    for (const cue of baseCues) {
+      const rawStart = transform.map(cue.start);
+      const rawEnd = transform.map(cue.end);
+      const wasClamped = rawStart < 0 || rawEnd < 0;
+      if (wasClamped) clampedCount++;
+      const start = Math.max(0, Math.round(rawStart));
+      const end = Math.max(start, Math.round(rawEnd));
+      const timeChanged = start !== cue.start || end !== cue.end;
+      if (timeChanged) timeChangedCount++;
+
+      const cleaned = cleanCueText(cue.text, cleanOpts);
+      const textChanged = cleaned !== normalizeNewlines(cue.text).trim();
+      if (textChanged || cue.merged) textChangedCount++;
+
+      if (dropEmpty && !cleaned.trim()) {
+        droppedEmptyCount++;
+        continue;
+      }
+
+      processed.push({
+        index: processed.length + 1,
+        origIndex: cue.origIndex || cue.index,
+        origStart: cue.start,
+        origEnd: cue.end,
+        origText: cue.text,
+        start,
+        end,
+        text: cleaned,
+        settings: cue.settings || '',
+        changed: timeChanged || textChanged || Boolean(cue.merged) || Boolean(cue.secondaryOnly),
+        clamped: wasClamped,
+        merged: Boolean(cue.merged),
+        secondaryOnly: Boolean(cue.secondaryOnly)
+      });
+    }
+
+    // Check overlaps after sorting check
+    let overlapCount = 0;
+    for (let i = 1; i < processed.length; i++) {
+      if (processed[i].start < processed[i - 1].end) overlapCount++;
+    }
+
+    return {
+      cues: processed,
+      transform: { mode: transform.mode, scale: transform.scale, offsetMs: transform.offsetMs },
+      stats: {
+        totalInput: primaryCues.length,
+        totalOutput: processed.length,
+        timeChangedCount,
+        textChangedCount,
+        clampedCount,
+        droppedEmptyCount,
+        overlapCount,
+        durationMs: processed.length ? processed[processed.length - 1].end : 0,
+        merge: mergeStats
+      }
+    };
+  }
+
+  function formatOutput(cues, format = 'srt', opts = {}) {
+    if (format === 'vtt') {
+      const blocks = cues.map(c => {
+        const line = formatTimestamp(c.start, 'vtt') + ' --> ' + formatTimestamp(c.end, 'vtt') +
+          (c.settings ? ' ' + c.settings : '');
+        return line + '\n' + c.text;
+      });
+      return 'WEBVTT\n\n' + blocks.join('\n\n') + (blocks.length ? '\n' : '');
+    }
+    if (format === 'txt') {
+      const includeTime = Boolean(opts.txtTimestamps);
+      const lines = cues.map(c => {
+        const flat = c.text.replace(/\n+/g, ' ');
+        return includeTime ? `[${formatTimestamp(c.start, 'vtt').slice(0, 8)}] ${flat}` : flat;
+      });
+      return lines.join('\n') + (lines.length ? '\n' : '');
+    }
+    // Default SRT
+    const blocks = cues.map((c, i) => {
+      return (i + 1) + '\n' +
+        formatTimestamp(c.start, 'srt') + ' --> ' + formatTimestamp(c.end, 'srt') + '\n' +
+        c.text;
+    });
+    return blocks.join('\n\n') + (blocks.length ? '\n' : '');
+  }
+
+  function getSampleSubtitles() {
+    const primary = [
+      '1',
+      '00:00:01,200 --> 00:00:03,800',
+      '<i>[dramatic music playing]</i>',
+      '',
+      '2',
+      '00:00:04,500 --> 00:00:07,200',
+      'NARRATOR: Welcome to the late-night express.',
+      '',
+      '3',
+      '00:00:08,100 --> 00:00:11,600',
+      '{\\an8}(sighs) Our journey begins with clean timing.',
+      '',
+      '4',
+      '00:00:12,400 --> 00:00:15,900',
+      'You can shift, stretch, or merge tracks locally.',
+      '',
+      '5',
+      '00:00:16,800 --> 00:00:20,400',
+      '♪ Soft rain fading out ♪',
+      '',
+      '6',
+      '00:00:21,000 --> 00:00:24,500',
+      'Zero uploads. Everything stays in your browser.',
+      '',
+      '7',
+      '00:00:25,300 --> 00:00:28,900',
+      'Export to SRT, VTT, or plain transcript anytime.'
+    ].join('\n');
+
+    const secondary = [
+      'WEBVTT',
+      '',
+      '00:00:04.450 --> 00:00:07.300',
+      '欢迎搭乘深夜特快车，现在检查默认字幕设置。',
+      '',
+      '00:00:08.050 --> 00:00:11.650',
+      '我们的旅程从准确的时间轴开始。',
+      '',
+      '00:00:12.500 --> 00:00:16.000',
+      '你可以在浏览器本地平移、拉伸或合并双语字幕。',
+      '',
+      '00:00:21.100 --> 00:00:24.600',
+      '零上传，所有视频字幕都留在你的设备里。',
+      '',
+      '00:00:25.250 --> 00:00:28.850',
+      '随时一键导出为 SRT、VTT 或纯文字逐字稿。'
+    ].join('\n');
+
+    return { primary, secondary };
+  }
+
+  const api = {
+    FPS_PRESETS,
+    normalizeNewlines,
+    parseTimestamp,
+    formatTimestamp,
+    detectFormat,
+    parseSubtitles,
+    decodeBytes,
+    fullToHalf,
+    halfToFull,
+    cleanCueText,
+    computeTimingTransform,
+    mergeBilingualCues,
+    processSubtitles,
+    formatOutput,
+    getSampleSubtitles
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.SrtCore = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
 <script>
 'use strict';
 
 const el = id => document.getElementById(id);
-const storageKey = 'srt-studio.language';
+const LANG_KEY = 'srt-studio.language';
+const PREF_KEY = 'srt-studio.prefs.v1';
+const SCHEMA_VERSION = 1;
+const PREVIEW_CAP = 180;
+
+// In-memory subtitle state (never persisted to browser storage or uploaded).
+let primaryCues = [];
+let secondaryCues = [];
+let primaryFileName = '';
+let primaryEncoding = '';
+let secondaryFileName = '';
+let lastResult = null;
+let undoSnapshot = null;
+let showAllRows = false;
+let viewMode = 'all'; // 'all' | 'changed' | 'raw'
+let activeTab = 'shift';
+let toastTimer = 0;
+
+// Used by site.js canApplyUpdate() to avoid reloading while a user has work open.
+function hasActiveWork() {
+  return primaryCues.length > 0 || secondaryCues.length > 0;
+}
+
+const DEFAULT_PREFS = Object.freeze({
+  schemaVersion: SCHEMA_VERSION,
+  offsetMs: 0,
+  stretchEnabled: false,
+  stretchScale: 1,
+  pointAOrig: '',
+  pointATarget: '',
+  pointBOrig: '',
+  pointBTarget: '',
+  toleranceMs: 1200,
+  mergeSwap: false,
+  mergeKeep: true,
+  stripTags: false,
+  stripSdh: false,
+  stripSpeakers: false,
+  dropEmpty: true,
+  zhMode: 'none',
+  widthMode: 'none',
+  outputFormat: 'srt',
+  txtTimestamps: false
+});
+
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(PREF_KEY);
+    if (!raw) return { ...DEFAULT_PREFS };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== SCHEMA_VERSION) {
+      return { ...DEFAULT_PREFS };
+    }
+    return {
+      ...DEFAULT_PREFS,
+      offsetMs: 0,
+      stretchEnabled: false,
+      stretchScale: 1,
+      pointAOrig: '',
+      pointATarget: '',
+      pointBOrig: '',
+      pointBTarget: '',
+      toleranceMs: Number.isFinite(Number(parsed.toleranceMs)) ? Math.max(0, Math.min(10000, Number(parsed.toleranceMs))) : 1200,
+      mergeSwap: Boolean(parsed.mergeSwap),
+      mergeKeep: parsed.mergeKeep !== false,
+      stripTags: Boolean(parsed.stripTags),
+      stripSdh: Boolean(parsed.stripSdh),
+      stripSpeakers: Boolean(parsed.stripSpeakers),
+      dropEmpty: parsed.dropEmpty !== false,
+      zhMode: ['none', 's2t', 't2s'].includes(parsed.zhMode) ? parsed.zhMode : 'none',
+      widthMode: ['none', 'half', 'full'].includes(parsed.widthMode) ? parsed.widthMode : 'none',
+      outputFormat: ['srt', 'vtt', 'txt'].includes(parsed.outputFormat) ? parsed.outputFormat : 'srt',
+      txtTimestamps: Boolean(parsed.txtTimestamps)
+    };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+}
+
+let prefs = loadPrefs();
+
+function savePrefs() {
+  try {
+    const payload = {
+      schemaVersion: SCHEMA_VERSION,
+      toleranceMs: prefs.toleranceMs,
+      mergeSwap: prefs.mergeSwap,
+      mergeKeep: prefs.mergeKeep,
+      stripTags: prefs.stripTags,
+      stripSdh: prefs.stripSdh,
+      stripSpeakers: prefs.stripSpeakers,
+      dropEmpty: prefs.dropEmpty,
+      zhMode: prefs.zhMode,
+      widthMode: prefs.widthMode,
+      outputFormat: prefs.outputFormat,
+      txtTimestamps: prefs.txtTimestamps
+    };
+    localStorage.setItem(PREF_KEY, JSON.stringify(payload));
+  } catch {
+    // Private browsing or quota limits must never break the workbench.
+  }
+}
+
+// Language setup (18 locales in messages; Beta workbench text falls back cleanly to en).
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
-let toastTimer = 0;
-function showToast(message, durationMs = 1800) {
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+function ui(key) {
+  const code = currentLang();
+  const dict = uiStrings[code] || uiStrings.en;
+  return dict[key] ?? uiStrings.en[key] ?? key;
+}
+
+el('version').textContent = RELEASE + ' · ' + ui('betaBadge');
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  language.add(new Option(text.name, code));
+}
+
+function showToast(message, options = {}) {
   if (!toast) return;
+  const durationMs = options.durationMs ?? (options.actionLabel ? 4200 : 1800);
   clearTimeout(toastTimer);
-  toast.textContent = String(message ?? '');
+  toast.textContent = '';
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = String(message ?? '');
+  toast.appendChild(msgSpan);
+
+  if (options.actionLabel && typeof options.onAction === 'function') {
+    toast.classList.add('has-action');
+    const actionBtn = document.createElement('button');
+    actionBtn.type = 'button';
+    actionBtn.className = 'toast-action';
+    actionBtn.textContent = options.actionLabel;
+    actionBtn.onclick = () => {
+      hideToast();
+      options.onAction();
+    };
+    toast.appendChild(actionBtn);
+  } else {
+    toast.classList.remove('has-action');
+  }
+
   if (typeof toast.showPopover === 'function') {
     try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
     try { toast.showPopover(); } catch {}
   }
   toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show');
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
+  toastTimer = setTimeout(hideToast, durationMs);
 }
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  if (!toast) return;
+  toast.classList.remove('show', 'has-action');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
+  const code = currentLang();
   const t = messages[code];
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appTitle || 'SRT Studio';
+  el('appTitle').textContent = t.appTitle || 'SRT Studio';
+  el('version').textContent = RELEASE + ' · ' + ui('betaBadge');
+
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    node.textContent = t[node.dataset.text];
+  }
+  for (const node of document.querySelectorAll('[data-ui]')) {
+    node.textContent = ui(node.dataset.ui);
+  }
+  for (const node of document.querySelectorAll('[data-ui-html]')) {
+    node.innerHTML = ui(node.dataset.uiHtml);
+  }
+  for (const node of document.querySelectorAll('[data-ui-placeholder]')) {
+    node.setAttribute('placeholder', ui(node.dataset.uiPlaceholder));
+  }
+  const other = el('otherApps');
+  if (other) other.setAttribute('aria-label', t.otherAppsLabel || t.otherApps);
   const fb = el('feedback');
   if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'srt-studio', v: ver, lang: code });
+    const params = new URLSearchParams({ app: 'srt-studio', v: RELEASE, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  updateSourceHeader();
+  updateMergeStatus();
 }
+
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
+    if (choice) localStorage.setItem(LANG_KEY, choice);
+    else localStorage.removeItem(LANG_KEY);
   } catch {}
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
+  renderAll();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-translate();
+window.addEventListener('languagechange', () => {
+  if (!choice) {
+    translate();
+    renderAll();
+  }
+});
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+// Global error escape hatch (prevents silent white screen).
+window.addEventListener('error', () => {
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = false;
+});
+window.addEventListener('unhandledrejection', () => {
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = false;
+});
+el('errorResetBtn').onclick = () => {
+  try {
+    localStorage.removeItem(PREF_KEY);
+    localStorage.removeItem(LANG_KEY);
+  } catch {}
+  prefs = { ...DEFAULT_PREFS };
+  syncControlsFromPrefs();
+  el('errorBanner').hidden = true;
+  renderAll();
+  showToast(ui('resetDone'));
+};
+
+// Help dialog + '?' keyboard shortcut + Share (R053 inside Help top)
+el('help').onclick = () => dialog.showModal();
+document.addEventListener('keydown', e => {
+  if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      e.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+el('shareApp').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const url = 'https://peterkuo.github.io/srt-studio/' + (code !== 'en' ? '?lang=' + encodeURIComponent(code) : '');
+  const shareData = {
+    title: t.appTitle || 'SRT Studio',
+    text: (t.appTitle || 'SRT Studio') + ' — ' + (t.shareDesc || ''),
+    url
+  };
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  const copyText = shareData.text + '\n' + shareData.url;
+  try {
+    await navigator.clipboard.writeText(copyText);
+    showToast(t.shareCopied || 'Link copied');
+  } catch {
+    showToast(ui('copyFailed'));
+  }
+};
+
+// Undo snapshot helpers
+function pushUndo() {
+  undoSnapshot = {
+    primaryCues: primaryCues.map(c => ({ ...c })),
+    secondaryCues: secondaryCues.map(c => ({ ...c })),
+    primaryFileName,
+    primaryEncoding,
+    secondaryFileName,
+    prefs: { ...prefs }
+  };
+  el('undoBtn').disabled = false;
+}
+
+function restoreUndo() {
+  if (!undoSnapshot) return;
+  const snap = undoSnapshot;
+  undoSnapshot = null;
+  primaryCues = snap.primaryCues;
+  secondaryCues = snap.secondaryCues;
+  primaryFileName = snap.primaryFileName;
+  primaryEncoding = snap.primaryEncoding;
+  secondaryFileName = snap.secondaryFileName;
+  prefs = snap.prefs;
+  el('undoBtn').disabled = true;
+  syncControlsFromPrefs();
+  updateSourceHeader();
+  updateMergeStatus();
+  renderAll();
+  showToast(ui('undoDone'));
+}
+
+el('undoBtn').onclick = restoreUndo;
+
+// Tabs
+const TAB_MAP = [
+  { btn: 'tabShift', panel: 'panelShift', key: 'shift' },
+  { btn: 'tabMerge', panel: 'panelMerge', key: 'merge' },
+  { btn: 'tabClean', panel: 'panelClean', key: 'clean' },
+  { btn: 'tabExport', panel: 'panelExport', key: 'export' }
+];
+function setActiveTab(key) {
+  activeTab = key;
+  for (const item of TAB_MAP) {
+    const active = item.key === key;
+    const b = el(item.btn);
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+    el(item.panel).hidden = !active;
+  }
+}
+for (const item of TAB_MAP) {
+  el(item.btn).onclick = () => setActiveTab(item.key);
+}
+
+// Control sync
+function syncControlsFromPrefs() {
+  el('offsetInput').value = String(prefs.offsetMs);
+  el('stretchToggle').checked = prefs.stretchEnabled;
+  el('pointAOrig').value = prefs.pointAOrig;
+  el('pointATarget').value = prefs.pointATarget;
+  el('pointBOrig').value = prefs.pointBOrig;
+  el('pointBTarget').value = prefs.pointBTarget;
+  el('mergeToleranceInput').value = String(prefs.toleranceMs);
+  el('mergeSwapChk').checked = prefs.mergeSwap;
+  el('mergeKeepChk').checked = prefs.mergeKeep;
+  el('cleanTagsChk').checked = prefs.stripTags;
+  el('cleanSdhChk').checked = prefs.stripSdh;
+  el('cleanSpeakersChk').checked = prefs.stripSpeakers;
+  el('cleanDropEmptyChk').checked = prefs.dropEmpty;
+  el('zhModeSelect').value = prefs.zhMode;
+  el('widthModeSelect').value = prefs.widthMode;
+  el('txtTimestampsChk').checked = prefs.txtTimestamps;
+  updateFormatButtons();
+  updateOffsetReadout();
+}
+
+function updateOffsetReadout() {
+  const ms = Number(prefs.offsetMs) || 0;
+  const sign = ms >= 0 ? '+' : '−';
+  el('offsetSecReadout').textContent = sign + (Math.abs(ms) / 1000).toFixed(3) + 's';
+}
+
+function updateFormatButtons() {
+  const fmtMap = { srt: 'fmtSrtBtn', vtt: 'fmtVttBtn', txt: 'fmtTxtBtn' };
+  for (const [k, id] of Object.entries(fmtMap)) {
+    const active = prefs.outputFormat === k;
+    el(id).classList.toggle('active', active);
+    el(id).setAttribute('aria-pressed', String(active));
+  }
+  el('txtTimeRow').hidden = prefs.outputFormat !== 'txt';
+}
+
+function updateSourceHeader() {
+  const bar = el('dropZone');
+  if (primaryCues.length) {
+    bar.classList.add('loaded');
+    el('fileNameLabel').textContent = primaryFileName || 'subtitle.srt';
+    const parts = [primaryCues.length + ' ' + ui('statCues').toLowerCase()];
+    if (primaryEncoding && primaryEncoding !== 'utf-8') {
+      parts.push(ui('encodingFallback') + ' ' + primaryEncoding);
+    }
+    el('fileMetaLabel').textContent = parts.join(' · ');
+  } else {
+    bar.classList.remove('loaded');
+    el('fileNameLabel').textContent = ui('dropTitle');
+    el('fileMetaLabel').textContent = ui('dropHint');
+  }
+}
+
+function updateMergeStatus() {
+  const statusEl = el('mergeStatus');
+  const clearBtn = el('mergeClearBtn');
+  if (!secondaryCues.length) {
+    statusEl.textContent = ui('mergeEmpty');
+    clearBtn.hidden = true;
+    return;
+  }
+  clearBtn.hidden = false;
+  const ms = lastResult?.stats?.merge;
+  if (ms) {
+    statusEl.textContent = `${secondaryFileName || 'track-2'} · ${secondaryCues.length} (${ms.matchedCount} matched, ${ms.unmatchedSecondaryCount} extra)`;
+  } else {
+    statusEl.textContent = `${secondaryFileName || 'track-2'} · ${secondaryCues.length}`;
+  }
+}
+
+function loadPrimaryFromText(text, fileName, encoding = 'utf-8') {
+  const parsed = SrtCore.parseSubtitles(text);
+  if (!parsed.cues.length) {
+    showToast(ui('noValidCues'));
+    return false;
+  }
+  pushUndo();
+  primaryCues = parsed.cues;
+  primaryFileName = fileName || ('subtitle.' + parsed.format);
+  primaryEncoding = encoding;
+  showAllRows = false;
+  updateSourceHeader();
+  renderAll();
+  return true;
+}
+
+function loadSecondaryFromText(text, fileName) {
+  const parsed = SrtCore.parseSubtitles(text);
+  if (!parsed.cues.length) {
+    showToast(ui('noValidCues'));
+    return false;
+  }
+  pushUndo();
+  secondaryCues = parsed.cues;
+  secondaryFileName = fileName || ('track-2.' + parsed.format);
+  updateMergeStatus();
+  renderAll();
+  return true;
+}
+
+async function readSubtitleFile(file) {
+  const buf = await file.arrayBuffer();
+  return SrtCore.decodeBytes(new Uint8Array(buf));
+}
+
+// File pick & drag-drop
+el('pickFileBtn').onclick = () => el('fileInput').click();
+el('fileInput').onchange = async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const { text, encoding } = await readSubtitleFile(file);
+    if (loadPrimaryFromText(text, file.name, encoding)) {
+      showToast(ui('fileLoaded') + ': ' + file.name);
+    }
+  } catch {
+    showToast(ui('noValidCues'));
+  }
+};
+
+const dropZone = el('dropZone');
+dropZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropZone.classList.add('drag-over');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', async e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer?.files?.[0];
+  if (!file) return;
+  try {
+    const { text, encoding } = await readSubtitleFile(file);
+    if (loadPrimaryFromText(text, file.name, encoding)) {
+      showToast(ui('fileLoaded') + ': ' + file.name);
+    }
+  } catch {
+    showToast(ui('noValidCues'));
+  }
+});
+
+// Paste drawer
+el('pasteToggleBtn').onclick = () => {
+  const panel = el('pastePanel');
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) el('pasteArea').focus();
+};
+el('cancelPasteBtn').onclick = () => { el('pastePanel').hidden = true; };
+el('applyPasteBtn').onclick = () => {
+  const raw = el('pasteArea').value;
+  if (loadPrimaryFromText(raw, 'pasted.srt', 'utf-8')) {
+    el('pastePanel').hidden = true;
+    showToast(ui('fileLoaded'));
+  }
+};
+
+// Sample loader
+el('sampleBtn').onclick = () => {
+  const sample = SrtCore.getSampleSubtitles();
+  if (loadPrimaryFromText(sample.primary, 'sample-night-express.srt', 'utf-8')) {
+    showToast(ui('sampleLoaded'));
+  }
+};
+
+// Shift controls
+function setOffset(ms) {
+  prefs.offsetMs = Number.isFinite(Number(ms)) ? Math.round(Number(ms)) : 0;
+  el('offsetInput').value = String(prefs.offsetMs);
+  updateOffsetReadout();
+  renderAll();
+}
+el('offsetInput').oninput = e => {
+  prefs.offsetMs = Number(e.target.value) || 0;
+  updateOffsetReadout();
+  renderAll();
+};
+el('offsetZeroBtn').onclick = () => { pushUndo(); setOffset(0); };
+const nudges = [
+  ['nudgeM1000', -1000], ['nudgeM500', -500], ['nudgeM100', -100],
+  ['nudgeP100', 100], ['nudgeP500', 500], ['nudgeP1000', 1000]
+];
+for (const [id, delta] of nudges) {
+  el(id).onclick = () => setOffset((Number(prefs.offsetMs) || 0) + delta);
+}
+
+// Stretch controls
+el('stretchToggle').onchange = e => {
+  prefs.stretchEnabled = e.target.checked;
+  renderAll();
+};
+for (const id of ['pointAOrig', 'pointATarget', 'pointBOrig', 'pointBTarget']) {
+  el(id).oninput = e => {
+    prefs[id] = e.target.value;
+    if (SrtCore.parseTimestamp(prefs.pointAOrig) !== null &&
+        SrtCore.parseTimestamp(prefs.pointATarget) !== null &&
+        SrtCore.parseTimestamp(prefs.pointBOrig) !== null &&
+        SrtCore.parseTimestamp(prefs.pointBTarget) !== null) {
+      prefs.stretchEnabled = true;
+      el('stretchToggle').checked = true;
+    }
+    renderAll();
+  };
+}
+el('pickCueABtn').onclick = () => {
+  if (!primaryCues.length) { showToast(ui('emptyPreview')); return; }
+  const ts = SrtCore.formatTimestamp(primaryCues[0].start, 'srt');
+  prefs.pointAOrig = ts;
+  if (!prefs.pointATarget) prefs.pointATarget = ts;
+  el('pointAOrig').value = prefs.pointAOrig;
+  el('pointATarget').value = prefs.pointATarget;
+  renderAll();
+};
+el('pickCueBBtn').onclick = () => {
+  if (!primaryCues.length) { showToast(ui('emptyPreview')); return; }
+  const ts = SrtCore.formatTimestamp(primaryCues[primaryCues.length - 1].start, 'srt');
+  prefs.pointBOrig = ts;
+  if (!prefs.pointBTarget) prefs.pointBTarget = ts;
+  el('pointBOrig').value = prefs.pointBOrig;
+  el('pointBTarget').value = prefs.pointBTarget;
+  renderAll();
+};
+
+const fpsBtnMap = [
+  ['fps23976To25', 23.976 / 25],
+  ['fps25To23976', 25 / 23.976],
+  ['fps23976To24', 23.976 / 24],
+  ['fps24To23976', 24 / 23.976],
+  ['fps24To25', 24 / 25],
+  ['fps25To24', 25 / 24]
+];
+for (const [id, ratio] of fpsBtnMap) {
+  el(id).onclick = () => {
+    pushUndo();
+    prefs.stretchEnabled = true;
+    prefs.stretchScale = ratio;
+    prefs.pointAOrig = '';
+    prefs.pointATarget = '';
+    prefs.pointBOrig = '';
+    prefs.pointBTarget = '';
+    syncControlsFromPrefs();
+    renderAll();
+  };
+}
+
+// Merge controls
+el('mergePickBtn').onclick = () => el('mergeFileInput').click();
+el('mergeFileInput').onchange = async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const { text } = await readSubtitleFile(file);
+    if (loadSecondaryFromText(text, file.name)) {
+      showToast(ui('fileLoaded') + ': ' + file.name);
+    }
+  } catch {
+    showToast(ui('noValidCues'));
+  }
+};
+el('mergeSampleBtn').onclick = () => {
+  const sample = SrtCore.getSampleSubtitles();
+  if (!primaryCues.length) {
+    primaryCues = SrtCore.parseSubtitles(sample.primary).cues;
+    primaryFileName = 'sample-night-express.srt';
+    primaryEncoding = 'utf-8';
+  }
+  loadSecondaryFromText(sample.secondary, 'sample-zh.vtt');
+  updateSourceHeader();
+  showToast(ui('samplePairLoaded'));
+};
+el('mergeClearBtn').onclick = () => {
+  pushUndo();
+  secondaryCues = [];
+  secondaryFileName = '';
+  updateMergeStatus();
+  renderAll();
+};
+el('mergeToleranceInput').oninput = e => {
+  prefs.toleranceMs = Math.max(0, Math.min(10000, Number(e.target.value) || 0));
+  savePrefs();
+  renderAll();
+};
+el('mergeSwapChk').onchange = e => {
+  prefs.mergeSwap = e.target.checked;
+  savePrefs();
+  renderAll();
+};
+el('mergeKeepChk').onchange = e => {
+  prefs.mergeKeep = e.target.checked;
+  savePrefs();
+  renderAll();
+};
+el('mergePasteBtn').onclick = () => {
+  const raw = el('mergePasteArea').value;
+  if (loadSecondaryFromText(raw, 'track-2.srt')) {
+    el('mergePasteArea').value = '';
+    showToast(ui('fileLoaded'));
+  }
+};
+
+// Clean controls
+el('cleanTagsChk').onchange = e => { prefs.stripTags = e.target.checked; savePrefs(); renderAll(); };
+el('cleanSdhChk').onchange = e => { prefs.stripSdh = e.target.checked; savePrefs(); renderAll(); };
+el('cleanSpeakersChk').onchange = e => { prefs.stripSpeakers = e.target.checked; savePrefs(); renderAll(); };
+el('cleanDropEmptyChk').onchange = e => { prefs.dropEmpty = e.target.checked; savePrefs(); renderAll(); };
+el('zhModeSelect').onchange = e => { prefs.zhMode = e.target.value; savePrefs(); renderAll(); };
+el('widthModeSelect').onchange = e => { prefs.widthMode = e.target.value; savePrefs(); renderAll(); };
+
+// Export format controls
+for (const [id, fmt] of [['fmtSrtBtn', 'srt'], ['fmtVttBtn', 'vtt'], ['fmtTxtBtn', 'txt']]) {
+  el(id).onclick = () => {
+    prefs.outputFormat = fmt;
+    savePrefs();
+    updateFormatButtons();
+    renderAll();
+  };
+}
+el('txtTimestampsChk').onchange = e => {
+  prefs.txtTimestamps = e.target.checked;
+  savePrefs();
+  renderAll();
+};
+
+// Destructive actions with Undo toast (R099)
+el('resetEditsBtn').onclick = () => {
+  pushUndo();
+  prefs = { ...DEFAULT_PREFS };
+  savePrefs();
+  syncControlsFromPrefs();
+  renderAll();
+  showToast(ui('resetDone'), { actionLabel: ui('undoAction'), onAction: restoreUndo });
+};
+el('clearAllBtn').onclick = () => {
+  if (!primaryCues.length && !secondaryCues.length) return;
+  pushUndo();
+  primaryCues = [];
+  secondaryCues = [];
+  primaryFileName = '';
+  primaryEncoding = '';
+  secondaryFileName = '';
+  updateSourceHeader();
+  updateMergeStatus();
+  renderAll();
+  showToast(ui('clearedDone'), { actionLabel: ui('undoAction'), onAction: restoreUndo });
+};
+
+// Preview mode toggles
+const VIEW_MAP = [['viewAllBtn', 'all'], ['viewChangedBtn', 'changed'], ['viewRawBtn', 'raw']];
+function setViewMode(mode) {
+  viewMode = mode;
+  for (const [id, key] of VIEW_MAP) {
+    const active = key === mode;
+    el(id).classList.toggle('active', active);
+    el(id).setAttribute('aria-pressed', String(active));
+  }
+  renderPreview();
+}
+for (const [id, key] of VIEW_MAP) {
+  el(id).onclick = () => setViewMode(key);
+}
+el('showAllRowsBtn').onclick = () => {
+  showAllRows = true;
+  renderPreview();
+};
+
+// Download & Copy
+function buildOutputName() {
+  const base = (primaryFileName || 'subtitle').replace(/\.(srt|vtt|txt)$/i, '');
+  return base + '.fixed.' + prefs.outputFormat;
+}
+function getFormattedOutput() {
+  if (!lastResult || !lastResult.cues.length) return '';
+  return SrtCore.formatOutput(lastResult.cues, prefs.outputFormat, { txtTimestamps: prefs.txtTimestamps });
+}
+
+el('downloadBtn').onclick = () => {
+  const output = getFormattedOutput();
+  if (!output) {
+    showToast(ui('emptyPreview'));
+    return;
+  }
+  const mime = prefs.outputFormat === 'vtt' ? 'text/vtt;charset=utf-8' : 'text/plain;charset=utf-8';
+  const blob = new Blob([output], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const fileName = buildOutputName();
+  a.setAttribute('href', url);
+  a.setAttribute('download', fileName);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(ui('downloadedToast') + ': ' + fileName);
+};
+
+el('copyBtn').onclick = async () => {
+  const output = getFormattedOutput();
+  if (!output) {
+    showToast(ui('emptyPreview'));
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(output);
+    showToast(ui('copiedToast'));
+  } catch {
+    showToast(ui('copyFailed'));
+  }
+};
+
+// Compute & render
+function computeStretchOption() {
+  if (!prefs.stretchEnabled) return null;
+  const aO = SrtCore.parseTimestamp(prefs.pointAOrig);
+  const aT = SrtCore.parseTimestamp(prefs.pointATarget);
+  const bO = SrtCore.parseTimestamp(prefs.pointBOrig);
+  const bT = SrtCore.parseTimestamp(prefs.pointBTarget);
+  if (aO !== null && aT !== null && bO !== null && bT !== null && aO !== bO && aT !== bT) {
+    return { enabled: true, aOrig: aO, aTarget: aT, bOrig: bO, bTarget: bT };
+  }
+  if (Number.isFinite(prefs.stretchScale) && prefs.stretchScale > 0 && prefs.stretchScale !== 1) {
+    return { enabled: true, scale: prefs.stretchScale };
+  }
+  return null;
+}
+
+function renderAll() {
+  const stretch = computeStretchOption();
+  lastResult = SrtCore.processSubtitles(primaryCues, secondaryCues, {
+    offsetMs: prefs.offsetMs,
+    stretch,
+    mergeEnabled: secondaryCues.length > 0,
+    toleranceMs: prefs.toleranceMs,
+    swapOrder: prefs.mergeSwap,
+    keepUnmatched: prefs.mergeKeep,
+    stripTags: prefs.stripTags,
+    stripSdh: prefs.stripSdh,
+    stripSpeakers: prefs.stripSpeakers,
+    dropEmpty: prefs.dropEmpty,
+    zhMode: prefs.zhMode,
+    widthMode: prefs.widthMode
+  });
+
+  const scale = lastResult.transform.scale || 1;
+  el('stretchRateLabel').textContent = scale.toFixed(6) + '×';
+
+  const st = lastResult.stats;
+  el('statCuesVal').textContent = String(st.totalOutput);
+  el('statDurVal').textContent = SrtCore.formatTimestamp(st.durationMs, 'vtt').slice(0, 8);
+  el('statChgVal').textContent = String(new Set(lastResult.cues.filter(c => c.changed).map(c => c.index)).size);
+
+  const extraWrap = el('statExtraWrap');
+  extraWrap.textContent = '';
+  const extras = [];
+  if (st.clampedCount > 0) extras.push(`${ui('statClamped')} ${st.clampedCount}`);
+  if (st.droppedEmptyCount > 0) extras.push(`${ui('statDropped')} ${st.droppedEmptyCount}`);
+  if (st.overlapCount > 0) extras.push(`${ui('statOverlap')} ${st.overlapCount}`);
+  if (extras.length) {
+    extraWrap.hidden = false;
+    for (const label of extras) {
+      const span = document.createElement('span');
+      span.className = 'badge-warn';
+      span.textContent = label;
+      extraWrap.appendChild(span);
+    }
+  } else {
+    extraWrap.hidden = true;
+  }
+
+  const hasData = lastResult.cues.length > 0;
+  el('downloadBtn').disabled = !hasData;
+  el('copyBtn').disabled = !hasData;
+
+  updateMergeStatus();
+  renderPreview();
+}
+
+function renderPreview() {
+  const emptyEl = el('previewEmpty');
+  const listEl = el('cueList');
+  const rawEl = el('rawOutputArea');
+  const moreBtn = el('showAllRowsBtn');
+
+  if (!lastResult || !primaryCues.length) {
+    emptyEl.hidden = false;
+    emptyEl.textContent = ui('emptyPreview');
+    listEl.hidden = true;
+    rawEl.hidden = true;
+    moreBtn.hidden = true;
+    return;
+  }
+
+  if (viewMode === 'raw') {
+    emptyEl.hidden = true;
+    listEl.hidden = true;
+    moreBtn.hidden = true;
+    rawEl.hidden = false;
+    rawEl.value = getFormattedOutput();
+    return;
+  }
+
+  rawEl.hidden = true;
+  const rows = viewMode === 'changed' ? lastResult.cues.filter(c => c.changed) : lastResult.cues;
+  if (!rows.length) {
+    emptyEl.hidden = false;
+    emptyEl.textContent = ui('noChanged');
+    listEl.hidden = true;
+    moreBtn.hidden = true;
+    return;
+  }
+
+  emptyEl.hidden = true;
+  listEl.hidden = false;
+  const limit = showAllRows ? rows.length : Math.min(rows.length, PREVIEW_CAP);
+  const frag = document.createDocumentFragment();
+  const fmt = prefs.outputFormat === 'vtt' ? 'vtt' : 'srt';
+
+  for (let i = 0; i < limit; i++) {
+    const c = rows[i];
+    const li = document.createElement('li');
+    li.className = 'cue-row' + (c.changed ? ' is-changed' : '');
+
+    const num = document.createElement('div');
+    num.className = 'cue-num';
+    num.textContent = String(c.index);
+
+    const main = document.createElement('div');
+    main.className = 'cue-main';
+
+    const times = document.createElement('div');
+    times.className = 'cue-times';
+    times.setAttribute('dir', 'ltr');
+    const curTime = document.createElement('span');
+    curTime.textContent = SrtCore.formatTimestamp(c.start, fmt) + ' --> ' + SrtCore.formatTimestamp(c.end, fmt);
+    times.appendChild(curTime);
+
+    if (c.start !== c.origStart || c.end !== c.origEnd) {
+      const oldTime = document.createElement('span');
+      oldTime.className = 'cue-time-old';
+      oldTime.textContent = SrtCore.formatTimestamp(c.origStart, fmt);
+      times.appendChild(oldTime);
+    }
+    if (c.clamped) {
+      const tag = document.createElement('span');
+      tag.className = 'cue-tag';
+      tag.textContent = ui('statClamped');
+      times.appendChild(tag);
+    }
+    if (c.merged) {
+      const tag = document.createElement('span');
+      tag.className = 'cue-tag tag-merged';
+      tag.textContent = '+2';
+      times.appendChild(tag);
+    }
+
+    const txt = document.createElement('div');
+    txt.className = 'cue-text';
+    txt.textContent = c.text;
+    main.appendChild(times);
+    main.appendChild(txt);
+
+    if (c.text !== SrtCore.normalizeNewlines(c.origText).trim() && !c.merged) {
+      const oldTxt = document.createElement('div');
+      oldTxt.className = 'cue-text-old';
+      oldTxt.textContent = SrtCore.normalizeNewlines(c.origText).trim();
+      main.appendChild(oldTxt);
+    }
+
+    li.appendChild(num);
+    li.appendChild(main);
+    frag.appendChild(li);
+  }
+
+  listEl.textContent = '';
+  listEl.appendChild(frag);
+  if (rows.length > limit) {
+    moreBtn.hidden = false;
+    moreBtn.textContent = `${ui('showAllRows')} (${rows.length})`;
+  } else {
+    moreBtn.hidden = true;
+  }
+}
+
+// Initialize
+syncControlsFromPrefs();
+translate();
+renderAll();
 </script>
 </body>
 </html>

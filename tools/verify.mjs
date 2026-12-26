@@ -38,7 +38,9 @@ test('one portable file with same version and full license', () => {
   assert.ok(html.includes(read('LICENSE').trimEnd()));
   assert.match(read('version.js').trim(), /^const RELEASE = 'v(?:\d{3}|[1-9]\d{3,})';$/);
   assert.ok(html.includes(read('version.js').trim()));
-  const stripped = html.replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
+  const stripped = html
+    .replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '')
+    .replace(/<a id="otherApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
   assert.doesNotMatch(read('style.css'),/@import\b|url\(/i);
@@ -155,7 +157,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', hasActiveWork:() => busy,
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -344,4 +346,87 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+// Product unit tests: SRT/VTT parsing, shifting, stretching, merging, cleanup, zh-conv, encoding.
+const SrtCore = createRequire(import.meta.url)('../srt-core.js');
+const ZhConv = createRequire(import.meta.url)('../zh-conv.js');
+
+test('srt-core parses SRT and VTT with BOM, CRLF, NOTE/STYLE blocks and formats cleanly', () => {
+  const rawVtt = '\uFEFFWEBVTT\r\n\r\nNOTE ignore this\r\n\r\n00:00:01.200 --> 00:00:03.500 align:start\r\nHello world\r\n\r\nSTYLE\r\n::cue { color: white; }\r\n\r\n00:00:04.000 --> 00:00:06.250\r\nSecond line\r\n';
+  const parsed = SrtCore.parseSubtitles(rawVtt);
+  assert.equal(parsed.format, 'vtt');
+  assert.equal(parsed.cues.length, 2);
+  assert.equal(parsed.cues[0].start, 1200);
+  assert.equal(parsed.cues[0].settings, 'align:start');
+  assert.equal(parsed.cues[1].text, 'Second line');
+
+  const srtOut = SrtCore.formatOutput(parsed.cues, 'srt');
+  assert.match(srtOut, /1\n00:00:01,200 --> 00:00:03,500\nHello world/);
+  const vttOut = SrtCore.formatOutput(parsed.cues, 'vtt');
+  assert.match(vttOut, /^WEBVTT\n\n00:00:01\.200 --> 00:00:03\.500 align:start/);
+  const txtOut = SrtCore.formatOutput(parsed.cues, 'txt', { txtTimestamps: true });
+  assert.match(txtOut, /\[00:00:01\] Hello world/);
+});
+
+test('srt-core shifts timestamps, clamps negative starts, and applies two-point stretch accurately', () => {
+  const cues = [
+    { index: 1, origIndex: 1, start: 500, end: 2000, text: 'First' },
+    { index: 2, origIndex: 2, start: 10000, end: 12000, text: 'Second' }
+  ];
+  const shifted = SrtCore.processSubtitles(cues, [], { offsetMs: -1000 });
+  assert.equal(shifted.cues[0].start, 0);
+  assert.equal(shifted.cues[0].end, 1000);
+  assert.equal(shifted.stats.clampedCount, 1);
+
+  const stretched = SrtCore.processSubtitles(cues, [], {
+    stretch: { enabled: true, aOrig: 0, aTarget: 0, bOrig: 10000, bTarget: 20000 }
+  });
+  assert.equal(stretched.transform.scale, 2);
+  assert.equal(stretched.cues[0].start, 1000);
+  assert.equal(stretched.cues[1].start, 20000);
+  assert.equal(stretched.cues[1].end, 24000);
+
+  const fps = SrtCore.processSubtitles(cues, [], {
+    stretch: { enabled: true, scale: 24 / 25 }
+  });
+  assert.equal(fps.cues[1].start, 9600);
+});
+
+test('srt-core merges bilingual subtitles, cleans SDH/HTML/ASS tags and drops empty cues', () => {
+  const sample = SrtCore.getSampleSubtitles();
+  const p = SrtCore.parseSubtitles(sample.primary).cues;
+  const s = SrtCore.parseSubtitles(sample.secondary).cues;
+  const res = SrtCore.processSubtitles(p, s, {
+    mergeEnabled: true,
+    toleranceMs: 1200,
+    stripTags: true,
+    stripSdh: true,
+    stripSpeakers: true,
+    dropEmpty: true,
+    zhMode: 's2t',
+    widthMode: 'half'
+  });
+  assert.equal(res.stats.merge.matchedCount, 5);
+  assert.equal(res.stats.droppedEmptyCount, 2);
+  assert.ok(res.cues.every(c => !c.text.includes('<i>') && !c.text.includes('{\\an8}') && !c.text.includes('♪')));
+  assert.ok(res.cues.some(c => c.text.includes('歡迎搭乘深夜特快車') && c.text.includes('預設')));
+  assert.ok(res.cues.some(c => c.text.includes('影片') && c.text.includes('設備裡')));
+  assert.equal(res.cues[0].text.split('\n')[0], 'Welcome to the late-night express.');
+
+  const swapped = SrtCore.processSubtitles(p, s, { mergeEnabled: true, swapOrder: true, stripSdh: true, stripTags: true });
+  assert.ok(swapped.cues[0].text.startsWith('欢迎搭乘深夜特快车'));
+});
+
+test('zh-conv and width normalization convert cleanly without index shift corruption', () => {
+  assert.equal(ZhConv.toTraditional('零上传，打开文件夹检查头发和后面，干嘛不喝干杯。'), '零上傳，打開資料夾檢查頭髮和後面，幹嘛不喝乾杯。');
+  assert.equal(ZhConv.toTraditional('随时一键导出为 SRT、VTT 或纯文字逐字稿。'), '隨時一鍵匯出為 SRT、VTT 或純文字逐字稿。');
+  assert.equal(ZhConv.toSimplified('影片軟體預設螢幕與網路資料，隨時匯出雙語字幕。'), '视频软件默认屏幕与网络数据，随时导出双语字幕。');
+  assert.equal(SrtCore.fullToHalf('ＡＢＣ　１２３！'), 'ABC 123!');
+  assert.equal(SrtCore.halfToFull('你好,世界!'), '你好，世界！');
+  const decoded = SrtCore.decodeBytes(new TextEncoder().encode('Hello 世界'));
+  assert.equal(decoded.encoding, 'utf-8');
+  assert.equal(decoded.text, 'Hello 世界');
+  const bom = new Uint8Array([0xEF, 0xBB, 0xBF, ...new TextEncoder().encode('WEBVTT')]);
+  assert.equal(SrtCore.decodeBytes(bom).encoding, 'utf-8-bom');
 });
