@@ -50,3 +50,11 @@ node tools/prepare-preview.mjs
 node --test tools/verify.mjs
 node tools/preview.mjs
 ```
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T18:14:23.679Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/srt-studio（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/srt-studio/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs srt-studio --sync --queue` 投遞至 `webApps` 待合批收錄。
