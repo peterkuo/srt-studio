@@ -32,6 +32,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -199,7 +200,7 @@ button:disabled {
 }
 .btn-danger-quiet:hover:not(:disabled) { background: var(--danger-bg); }
 .link-btn {
-  min-height: 36px;
+  min-height: 44px;
   min-width: 44px;
   padding: 4px 8px;
   background: transparent;
@@ -447,7 +448,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
@@ -867,10 +868,11 @@ footer {
   opacity: 0;
   transition: opacity 0.16s ease;
 }
+#toast:not(:popover-open) { display: none; }
 #toast:popover-open, #toast.show { opacity: 1; }
 #toast.has-action { pointer-events: auto; }
 .toast-action {
-  min-height: 36px;
+  min-height: 44px;
   min-width: 44px;
   border: 1px solid #ffffff55;
   border-radius: 999px;

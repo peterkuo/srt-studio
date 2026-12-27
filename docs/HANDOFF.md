@@ -58,3 +58,9 @@ node tools/preview.mjs
 - **正式網址**：https://peterkuo.github.io/srt-studio/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs srt-studio --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## Wave 2 修繕紀錄（v002，2026-12-27）
+- 補齊全域 `[hidden] { display: none !important; }` 修復 `#mergeClearBtn` `LIVE_HIDDEN_BUG`（R105 ERROR）。
+- 補齊 `#toast:not(:popover-open) { display: none; }` 修復 R098/R154 `popover-overrides-hidden` ERROR。
+- 將 `.link-btn`（`#offsetZeroBtn`、`#pickCueABtn`、`#pickCueBBtn`）、`.toggle-inline` 與 `.toast-action` 觸控高度由 36px 提升至 ≥ 44px。
+- 驗收：`tools/prepare-preview.mjs`（v002＋`offline.html`）、`tools/verify.mjs`（23/23 PASS）、`stability-lint.mjs srt-studio`（0 error / 0 warn）、`stability-smoke.mjs srt-studio`（8/8 gates PASS）。
